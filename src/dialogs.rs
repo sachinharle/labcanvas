@@ -92,13 +92,8 @@ fn close_row(ui: &mut egui::Ui) -> bool {
     ui.add_space(14.0);
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui
-                .add(egui::Button::new(RichText::new(tl!("Close")).size(11.5)).corner_radius(8.0))
+            ui.add(egui::Button::new(RichText::new(tl!("Close")).size(11.5)).corner_radius(8.0))
                 .clicked()
-            {
-                return true;
-            }
-            false
         })
         .inner
     })
