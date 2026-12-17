@@ -1,0 +1,37 @@
+name: CI
+
+# Tests, lints and release builds for every push to main and every pull request, through the
+# suite's shared gate workflow in storytold/craft-common-actions.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a PR branch cancels its older run; every push to main runs to the end.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
+    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    with:
+      os: '["ubuntu-24.04", "macos-latest", "windows-latest"]'
+      packages: >-
+        libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+        libxcb1-dev libgl1-mesa-dev
+      # A craft-fonts commit whose fonts/latin-manifest.txt lists Inter (build.rs reads it).
+      # The suite's default pin predates that manifest. Same commit as DeckCraft's CI.
+      craft-fonts-ref: 37827adc41fd165f9a9234ac40f94dbad353aa69
+      require-craft-fonts: true
+      command: cargo test --locked && cargo build --release --locked
+      lint-command: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings
+      artifact-name: labcanvas
+      artifact-path: |
+        target/release/labcanvas
+        target/release/labcanvas.exe
