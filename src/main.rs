@@ -748,11 +748,15 @@ impl App {
                     .inner_margin(Margin::symmetric(18, 11))
                     .show(ui, |ui| {
                         ui.set_max_width(440.0);
-                        ui.label(
+                        let label = ui.label(
                             egui::RichText::new(msg)
                                 .size(12.5)
                                 .color(Color32::from_white_alpha((245.0 * alpha) as u8)),
                         );
+                        // Announce the notice without moving focus (house rule 21).
+                        ui.ctx().accesskit_node_builder(label.id, |node| {
+                            node.set_live(egui::accesskit::Live::Polite);
+                        });
                     });
             });
         ctx.request_repaint_after(std::time::Duration::from_millis(120));

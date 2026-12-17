@@ -855,14 +855,14 @@ impl App {
                 Align2::CENTER_TOP,
                 tl!("Blank canvas"),
                 FontId::proportional(16.0),
-                Color32::from_rgb(99, 114, 136),
+                theme::SUBTLE,
             );
             painter.text(
                 c + Vec2::new(0.0, 25.0),
                 Align2::CENTER_TOP,
                 tl!("Click an icon in the library, or press T to add a label"),
                 FontId::proportional(11.0),
-                Color32::from_rgb(150, 161, 177),
+                theme::SUBTLE,
             );
         }
 
@@ -1163,6 +1163,13 @@ impl App {
                             let selected = self.tool == tool;
                             let (r, resp) =
                                 ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
+                            theme::describe(
+                                ui,
+                                &resp,
+                                egui::Role::Button,
+                                tool.name(),
+                                Some(selected),
+                            );
                             if selected {
                                 ui.painter().rect_filled(r, 9.0, theme::ACCENT);
                             } else if resp.hovered() {
@@ -1194,6 +1201,13 @@ impl App {
                         ] {
                             let (r, resp) =
                                 ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
+                            theme::describe(
+                                ui,
+                                &resp,
+                                egui::Role::CheckBox,
+                                tl!(label),
+                                Some(active),
+                            );
                             if active {
                                 ui.painter().rect_filled(r, 9.0, theme::ACCENT_SOFT);
                             } else if resp.hovered() {

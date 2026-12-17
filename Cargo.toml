@@ -24,3 +24,6 @@ craft-i18n-build = { git = "https://github.com/storytold/craft-libs", rev = "1b5
 
 [profile.release]
 opt-level = 2
+
+[dev-dependencies]
+egui_kittest = "0.38"

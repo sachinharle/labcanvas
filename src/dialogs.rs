@@ -254,6 +254,7 @@ fn canvas_preset_card(
 ) -> bool {
     let (name, desc) = (tl!(name), tl!(desc));
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(286.0, 76.0), Sense::click());
+    theme::describe(ui, &resp, egui::Role::Button, name, Some(selected));
     let hovered = resp.hovered();
     let p = ui.painter();
     let fill = if selected {
@@ -355,6 +356,7 @@ fn canvas_preset_card(
 fn background_swatch(ui: &mut egui::Ui, name: &str, color: Rgb, selected: bool) -> bool {
     let name = tl!(name);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(86.0, 42.0), Sense::click());
+    theme::describe(ui, &resp, egui::Role::Button, name, Some(selected));
     let p = ui.painter();
     let chip = Rect::from_min_size(rect.min, Vec2::new(34.0, 34.0));
     p.rect_filled(chip, 8.0, theme::rgb(color));
