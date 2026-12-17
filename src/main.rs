@@ -206,12 +206,12 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, shot: Option<ShotCfg>) -> Self {
         theme::install(&cc.egui_ctx);
         let doc = model::starter();
-        let mut icons = IconStore::new(theme::INTER.to_vec());
+        let mut icons = IconStore::new(theme::ui_font().to_vec());
         // Warm the icon cache off the critical path a little.
         for key in ["cell_animal", "membrane_receptor", "chromatin"] {
             let _ = icons.tree(key);
         }
-        let export_font = match ExportFont::new(theme::INTER) {
+        let export_font = match ExportFont::new(theme::ui_font()) {
             Ok(f) => Some(f),
             Err(e) => {
                 eprintln!("export font unavailable: {e}");

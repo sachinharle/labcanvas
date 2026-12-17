@@ -15,7 +15,38 @@ pub const SOFT: Color32 = Color32::from_rgb(246, 248, 252);
 pub const HOVER: Color32 = Color32::from_rgb(239, 243, 251);
 pub const PINK: Color32 = Color32::from_rgb(236, 72, 153);
 
-pub const INTER: &[u8] = include_bytes!("../assets/fonts/Inter.ttf");
+/// A font from the optional craft-fonts build input (see `build.rs`).
+pub struct CraftFont {
+    pub family: &'static str,
+    pub style: &'static str,
+    pub bytes: &'static [u8],
+}
+
+// `pub static CRAFT_FONTS: &[CraftFont]`, empty unless built with `CRAFT_FONTS_DIR`.
+include!(concat!(env!("OUT_DIR"), "/craft_fonts.rs"));
+
+/// Inter Regular, when the build embedded it from craft-fonts.
+fn inter() -> Option<&'static [u8]> {
+    CRAFT_FONTS
+        .iter()
+        .find(|f| f.family == "Inter" && f.style == "Regular")
+        .map(|f| f.bytes)
+}
+
+/// The proportional font for the interface, icon text and export: Inter from craft-fonts, or
+/// egui's default proportional font when the build has no craft-fonts.
+pub fn ui_font() -> &'static [u8] {
+    static FALLBACK: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(|| {
+        let defs = egui::FontDefinitions::default();
+        defs.families
+            .get(&FontFamily::Proportional)
+            .and_then(|names| names.first())
+            .and_then(|name| defs.font_data.get(name))
+            .map(|data| (*data.font).as_ref().to_vec())
+            .unwrap_or_default()
+    });
+    inter().unwrap_or_else(|| FALLBACK.as_slice())
+}
 
 pub fn rgb(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
@@ -23,15 +54,17 @@ pub fn rgb(c: [u8; 3]) -> Color32 {
 
 pub fn install(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
-    fonts.font_data.insert(
-        "inter".to_owned(),
-        std::sync::Arc::new(egui::FontData::from_static(INTER)),
-    );
-    fonts
-        .families
-        .entry(FontFamily::Proportional)
-        .or_default()
-        .insert(0, "inter".to_owned());
+    if let Some(inter) = inter() {
+        fonts.font_data.insert(
+            "inter".to_owned(),
+            std::sync::Arc::new(egui::FontData::from_static(inter)),
+        );
+        fonts
+            .families
+            .entry(FontFamily::Proportional)
+            .or_default()
+            .insert(0, "inter".to_owned());
+    }
     ctx.set_fonts(fonts);
 
     let mut style = (*ctx.style_of(egui::Theme::Light)).clone();
@@ -132,4 +165,18 @@ pub fn chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
         button = button.fill(ACCENT).stroke(Stroke::NONE);
     }
     ui.add(button)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Without craft-fonts the font comes from egui's defaults; a lookup that found nothing
+    // would leave export and icon text without glyphs.
+    #[test]
+    fn ui_font_has_latin_glyphs_with_or_without_craft_fonts() {
+        let font = fontdue::Font::from_bytes(ui_font(), fontdue::FontSettings::default())
+            .expect("ui font parses");
+        assert!("LabCanvas".chars().all(|c| font.lookup_glyph_index(c) != 0));
+    }
 }
