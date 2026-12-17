@@ -101,6 +101,28 @@ cargo run -- --screenshot shot.png
 Starts the app without taking focus, saves a PNG of the window after about 120
 frames, and exits.
 
+## Command line and automation
+
+`labcanvas-cli` runs the same commands as the app's panels, without a window:
+
+```sh
+cargo run --bin labcanvas-cli -- templates
+cargo run --bin labcanvas-cli -- run --commands edits.json --out figure.json
+cargo run --bin labcanvas-cli -- export figure.json figure.png --scale 2
+```
+
+A command file is a JSON array, for example
+`[{"command": "load_template", "index": 0}, {"command": "update_item", "id": 3, "set": {"opacity": 0.5}}]`.
+`labcanvas-cli commands` lists every command.
+
+For AI agents, `labcanvas-cli mcp` serves the commands over MCP on standard
+input and output. It only starts with the folders it may read from and write
+to, and refuses files outside them:
+
+```sh
+labcanvas-cli mcp --automation-read-root ~/figures --automation-write-root ~/figures
+```
+
 ## Icon credits and licences
 
 The icons come from three open libraries:

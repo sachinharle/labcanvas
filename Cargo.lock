@@ -803,6 +803,23 @@ version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd#1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd"
 
 [[package]]
+name = "craft-jsonrpc"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd#1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "craft-mcp"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd#1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd"
+dependencies = [
+ "craft-jsonrpc",
+ "serde_json",
+]
+
+[[package]]
 name = "crc32fast"
 version = "1.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2140,6 +2157,8 @@ version = "0.1.0"
 dependencies = [
  "craft-i18n",
  "craft-i18n-build",
+ "craft-jsonrpc",
+ "craft-mcp",
  "eframe",
  "egui",
  "fontdue",
