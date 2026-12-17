@@ -196,3 +196,58 @@ fn run_then_export_draws_the_added_item() {
         "the icon added nothing to the PNG"
     );
 }
+
+// The example in apply_commands' description is the format agents copy; it must work as given.
+#[test]
+fn the_apply_commands_example_runs() {
+    let dir = tmpdir("example");
+    let w = dir.to_str().unwrap();
+    let mut child = cli()
+        .args([
+            "mcp",
+            "--automation-read-root",
+            w,
+            "--automation-write-root",
+            w,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        writeln!(stdin, r#"{{"jsonrpc":"2.0","id":1,"method":"tools/list"}}"#).unwrap();
+    }
+    let out = child.wait_with_output().unwrap();
+    let list: Value = serde_json::from_str(
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .lines()
+            .next()
+            .unwrap(),
+    )
+    .unwrap();
+    let tool = list["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "apply_commands")
+        .unwrap();
+    let described = tool["inputSchema"]["properties"]["commands"]["description"]
+        .as_str()
+        .unwrap();
+    let example =
+        &described[described.find("Example: ").unwrap() + 9..described.rfind("]. ").unwrap() + 1];
+    let commands: Value = serde_json::from_str(example).unwrap();
+    let save = dir.join("example.json");
+    let (ok, stderr, replies) = mcp_session(
+        &["--automation-read-root", w, "--automation-write-root", w],
+        &[(
+            "apply_commands",
+            json!({"commands": commands, "save_to": save.to_str().unwrap()}),
+        )],
+    );
+    assert!(ok, "{stderr}");
+    assert_eq!(replies[0]["result"]["isError"], false, "{}", replies[0]);
+}

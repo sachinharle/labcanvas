@@ -362,7 +362,15 @@ fn tools() -> Value {
         {"name": "apply_commands", "description": "Apply commands in order to a project (or to an empty page when `path` is left out) and save the result. Nothing is saved if a command fails; the error names it.",
          "inputSchema": {"type": "object", "required": ["commands", "save_to"], "properties": {
              "path": path("Project to start from, inside a read root."),
-             "commands": {"type": "array", "items": {"type": "object"}, "description": "Commands tagged by \"command\"; see list_commands."},
+             "commands": {"type": "array", "items": {"type": "object"}, "description": concat!(
+                 "Commands tagged by \"command\"; list_commands names them all. ",
+                 "Changes go in a nested `set` object, and a new item's `kind` is itself tagged by \"kind\". ",
+                 "Example: [{\"command\":\"load_template\",\"index\":0}, ",
+                 "{\"command\":\"set_figure\",\"set\":{\"title\":\"My figure\"}}, ",
+                 "{\"command\":\"add_item\",\"item\":{\"kind\":{\"kind\":\"text\",\"text\":\"Label\",\"size\":20,\"color\":[22,33,58],\"align\":\"center\"},\"cx\":640,\"cy\":680,\"w\":200,\"h\":30}}, ",
+                 "{\"command\":\"add_item\",\"item\":{\"kind\":{\"kind\":\"icon\",\"icon\":\"organelle_mitochondria\"},\"cx\":300,\"cy\":300,\"w\":160,\"h\":120}}, ",
+                 "{\"command\":\"update_item\",\"id\":3,\"set\":{\"opacity\":0.5}}]. ",
+                 "read_figure shows every field an item has.")},
              "save_to": path("Where to save the project, inside a write root.")}}},
         {"name": "export_png", "description": "Render a project to a PNG.",
          "inputSchema": {"type": "object", "required": ["path", "out"], "properties": {
