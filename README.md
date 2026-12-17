@@ -36,6 +36,18 @@ LabCanvas is written in Rust. You need the Rust toolchain, which includes
    The first build downloads and compiles the dependencies, so it can take a
    few minutes. Later runs are fast.
 
+LabCanvas uses the Inter typeface from
+[storytold/craft-fonts](https://github.com/storytold/craft-fonts). It is an
+optional build input: without it, the app uses egui's default font. To build
+with Inter, check out craft-fonts and give its absolute path:
+
+```sh
+git clone https://github.com/storytold/craft-fonts ../craft-fonts
+CRAFT_FONTS_DIR=$PWD/../craft-fonts cargo run --release
+```
+
+Add `CRAFT_FONTS_REQUIRED=1` to make the build fail if the fonts can't be found.
+
 To run the automated tests:
 
 ```sh
@@ -91,15 +103,15 @@ The icons come from three open libraries:
 - **Reactome Icon Library** (CC BY 4.0). © CSHL, OICR and EBI.
 - **DBCLS Togo Picture Gallery** (CC BY 4.0). © 2016 DBCLS TogoTV.
 
-The font, Inter, is licensed under the SIL Open Font License 1.1. Full details
-are in `assets/icons/CREDITS.md` and in the app under the **Image credits**
+The font, Inter, comes from craft-fonts and is licensed under the SIL Open Font
+License 1.1. Full details are in `ATTRIBUTION.md`, `assets/icons/CREDITS.md` and in the app under the **Image credits**
 button in the Inspector panel.
 
 ## Project layout
 
 - `src/` — application code (canvas, panels, dialogs, export).
 - `assets/icons/` — the bundled SVG icons and their credits.
-- `assets/fonts/` — the bundled Inter typeface and its licence.
+- `build.rs` — embeds Inter from craft-fonts when `CRAFT_FONTS_DIR` is set.
 
 ## Status and limitations
 

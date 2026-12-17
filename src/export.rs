@@ -427,7 +427,7 @@ mod tests {
 
     #[test]
     fn every_icon_rasterizes() {
-        let mut store = IconStore::new(theme::INTER.to_vec());
+        let mut store = IconStore::new(theme::ui_font().to_vec());
         for def in store.defs().to_vec() {
             let tree = store
                 .tree(def.key)
@@ -445,8 +445,8 @@ mod tests {
 
     #[test]
     fn starter_exports_at_full_size() {
-        let mut store = IconStore::new(theme::INTER.to_vec());
-        let ef = ExportFont::new(theme::INTER).unwrap();
+        let mut store = IconStore::new(theme::ui_font().to_vec());
+        let ef = ExportFont::new(theme::ui_font()).unwrap();
         let doc = model::starter();
         let dir = std::env::temp_dir().join("labcanvas-tests");
         let path = dir.join("starter.png");
