@@ -1,5 +1,6 @@
 //! The left icon library and the right inspector.
 
+use crate::commands::{Command, FigurePatch, ItemPatch};
 use eframe::egui::{
     self, Align2, Color32, FontId, Margin, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2,
 };
@@ -305,7 +306,9 @@ fn add_icon(app: &mut App, ctx: &egui::Context, key: &str) {
     let cy = app.doc.height * 0.5;
     let item = model::Item::icon(key, cx, cy, w, h);
     app.push_undo();
-    let id = app.doc.push(item);
+    let Some(id) = app.exec(Command::AddItem { item }) else {
+        return;
+    };
     app.sel = Some(id);
     app.tool = crate::Tool::Select;
     app.need_fit = false;
@@ -342,9 +345,8 @@ fn templates_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         .show(ui, |ui| {
             for (i, (name, desc)) in model::template_infos().iter().enumerate() {
                 if template_card(ui, i, name, desc) {
-                    let doc = model::template(i);
                     app.push_undo();
-                    app.load_doc(doc);
+                    app.exec(Command::LoadTemplate { index: i });
                     app.tab = LibTab::Icons;
                     let now = app.now(ctx);
                     app.notify(
@@ -717,7 +719,12 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         .changed()
     {
         app.change_prop("doc_title", now);
-        app.doc.title = title;
+        app.exec(Command::SetFigure {
+            set: FigurePatch {
+                title: Some(title),
+                ..Default::default()
+            },
+        });
     }
 
     ui.add_space(6.0);
@@ -740,8 +747,13 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             .clicked()
             {
                 app.change_prop("doc_size", now);
-                app.doc.width = w;
-                app.doc.height = h;
+                app.exec(Command::SetFigure {
+                    set: FigurePatch {
+                        width: Some(w),
+                        height: Some(h),
+                        ..Default::default()
+                    },
+                });
                 app.need_fit = true;
             }
         }
@@ -759,7 +771,12 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             .changed()
         {
             app.change_prop("doc_w", now);
-            app.doc.width = w;
+            app.exec(Command::SetFigure {
+                set: FigurePatch {
+                    width: Some(w),
+                    ..Default::default()
+                },
+            });
             app.need_fit = true;
         }
         let mut h = app.doc.height;
@@ -773,7 +790,12 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             .changed()
         {
             app.change_prop("doc_h", now);
-            app.doc.height = h;
+            app.exec(Command::SetFigure {
+                set: FigurePatch {
+                    height: Some(h),
+                    ..Default::default()
+                },
+            });
             app.need_fit = true;
         }
     });
@@ -783,14 +805,24 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         let mut bg = app.doc.bg;
         if color_row(ui, &mut bg) {
             app.change_prop("doc_bg", now);
-            app.doc.bg = bg;
+            app.exec(Command::SetFigure {
+                set: FigurePatch {
+                    background: Some(bg),
+                    ..Default::default()
+                },
+            });
         }
     });
 
     section(ui, tl!("Guides"));
     let mut grid = app.doc.grid;
     if ui.checkbox(&mut grid, tl!("Show grid")).changed() {
-        app.doc.grid = grid;
+        app.exec(Command::SetFigure {
+            set: FigurePatch {
+                grid: Some(grid),
+                ..Default::default()
+            },
+        });
     }
     let mut snap = app.doc.snap;
     if ui
@@ -800,7 +832,12 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         ))
         .changed()
     {
-        app.doc.snap = snap;
+        app.exec(Command::SetFigure {
+            set: FigurePatch {
+                snap: Some(snap),
+                ..Default::default()
+            },
+        });
     }
 
     section(ui, tl!("About"));
@@ -883,9 +920,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .changed()
             {
                 app.change_prop("cx", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    it.cx = v;
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        cx: Some(v),
+                        ..Default::default()
+                    },
+                );
             }
             ui.end_row();
             ui.label(RichText::new(tl!("Y")).size(10.0).color(theme::SUBTLE));
@@ -895,9 +936,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .changed()
             {
                 app.change_prop("cy", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    it.cy = v;
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        cy: Some(v),
+                        ..Default::default()
+                    },
+                );
             }
             ui.end_row();
             ui.label(RichText::new(tl!("W")).size(10.0).color(theme::SUBTLE));
@@ -912,9 +957,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .changed()
             {
                 app.change_prop("w", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    it.w = v;
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        w: Some(v),
+                        ..Default::default()
+                    },
+                );
             }
             ui.end_row();
             ui.label(RichText::new(tl!("H")).size(10.0).color(theme::SUBTLE));
@@ -929,9 +978,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .changed()
             {
                 app.change_prop("h", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    it.h = v;
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        h: Some(v),
+                        ..Default::default()
+                    },
+                );
             }
             ui.end_row();
         });
@@ -951,18 +1004,26 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .changed()
             {
                 app.change_prop("rot", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    it.rot = v;
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        rot: Some(v),
+                        ..Default::default()
+                    },
+                );
             }
             if ui
                 .add(egui::Button::new(RichText::new("0°").size(9.0)).frame(false))
                 .clicked()
             {
                 app.change_prop("rot", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    it.rot = 0.0;
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        rot: Some(0.0),
+                        ..Default::default()
+                    },
+                );
             }
         });
     } else {
@@ -990,9 +1051,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             .changed()
         {
             app.change_prop("opacity", now);
-            if let Some(it) = app.doc.find_mut(id) {
-                it.opacity = v;
-            }
+            app.update(
+                id,
+                ItemPatch {
+                    opacity: Some(v),
+                    ..Default::default()
+                },
+            );
         }
         ui.label(
             RichText::new(format!("{:.0}%", v * 100.0))
@@ -1020,11 +1085,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .changed()
             {
                 app.change_prop("text", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    if let ItemKind::Text { text, .. } = &mut it.kind {
-                        *text = t;
-                    }
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        text: Some(t),
+                        ..Default::default()
+                    },
+                );
             }
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -1040,11 +1107,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     .changed()
                 {
                     app.change_prop("size", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Text { size, .. } = &mut it.kind {
-                            *size = s;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            size: Some(s),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
             ui.add_space(4.0);
@@ -1056,11 +1125,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 ] {
                     if theme::chip(ui, tl!(label), *align == a).clicked() {
                         app.change_prop("align", now);
-                        if let Some(it) = app.doc.find_mut(id) {
-                            if let ItemKind::Text { align, .. } = &mut it.kind {
-                                *align = a;
-                            }
-                        }
+                        app.update(
+                            id,
+                            ItemPatch {
+                                align: Some(a),
+                                ..Default::default()
+                            },
+                        );
                     }
                 }
             });
@@ -1068,11 +1139,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             let mut c = *color;
             if color_row(ui, &mut c) {
                 app.change_prop("text_color", now);
-                if let Some(it) = app.doc.find_mut(id) {
-                    if let ItemKind::Text { color, .. } = &mut it.kind {
-                        *color = c;
-                    }
-                }
+                app.update(
+                    id,
+                    ItemPatch {
+                        color: Some(c),
+                        ..Default::default()
+                    },
+                );
             }
         }
         ItemKind::Shape {
@@ -1088,26 +1161,30 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 let mut c = *fill;
                 if color_row(ui, &mut c) {
                     app.change_prop("fill", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Shape { fill, .. } = &mut it.kind {
-                            *fill = c;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            fill: Some(c),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
             if *shape != ShapeKind::Line {
                 let mut has_stroke = stroke.is_some();
                 if ui.checkbox(&mut has_stroke, tl!("Outline")).changed() {
                     app.change_prop("stroke_on", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Shape { stroke, .. } = &mut it.kind {
-                            *stroke = if has_stroke {
+                    app.update(
+                        id,
+                        ItemPatch {
+                            stroke: Some(if has_stroke {
                                 Some([199, 209, 227])
                             } else {
                                 None
-                            };
-                        }
-                    }
+                            }),
+                            ..Default::default()
+                        },
+                    );
                 }
                 if let Some(sc) = stroke {
                     ui.horizontal(|ui| {
@@ -1115,11 +1192,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         let mut c = *sc;
                         if color_row(ui, &mut c) {
                             app.change_prop("stroke_color", now);
-                            if let Some(it) = app.doc.find_mut(id) {
-                                if let ItemKind::Shape { stroke, .. } = &mut it.kind {
-                                    *stroke = Some(c);
-                                }
-                            }
+                            app.update(
+                                id,
+                                ItemPatch {
+                                    stroke: Some(Some(c)),
+                                    ..Default::default()
+                                },
+                            );
                         }
                         let mut w = *stroke_width;
                         if ui
@@ -1132,11 +1211,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                             .changed()
                         {
                             app.change_prop("stroke_w", now);
-                            if let Some(it) = app.doc.find_mut(id) {
-                                if let ItemKind::Shape { stroke_width, .. } = &mut it.kind {
-                                    *stroke_width = w;
-                                }
-                            }
+                            app.update(
+                                id,
+                                ItemPatch {
+                                    stroke_width: Some(w),
+                                    ..Default::default()
+                                },
+                            );
                         }
                     });
                 }
@@ -1149,11 +1230,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                             .changed()
                         {
                             app.change_prop("radius", now);
-                            if let Some(it) = app.doc.find_mut(id) {
-                                if let ItemKind::Shape { radius, .. } = &mut it.kind {
-                                    *radius = r;
-                                }
-                            }
+                            app.update(
+                                id,
+                                ItemPatch {
+                                    radius: Some(r),
+                                    ..Default::default()
+                                },
+                            );
                         }
                     });
                 }
@@ -1171,11 +1254,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         .changed()
                     {
                         app.change_prop("line_w", now);
-                        if let Some(it) = app.doc.find_mut(id) {
-                            if let ItemKind::Shape { stroke_width, .. } = &mut it.kind {
-                                *stroke_width = w;
-                            }
-                        }
+                        app.update(
+                            id,
+                            ItemPatch {
+                                stroke_width: Some(w),
+                                ..Default::default()
+                            },
+                        );
                     }
                 });
             }
@@ -1193,11 +1278,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 let mut c = *color;
                 if color_row(ui, &mut c) {
                     app.change_prop("arrow_color", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { color, .. } = &mut it.kind {
-                            *color = c;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            color: Some(c),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
             ui.horizontal(|ui| {
@@ -1208,30 +1295,36 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     .changed()
                 {
                     app.change_prop("arrow_w", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { width, .. } = &mut it.kind {
-                            *width = w;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            width: Some(w),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
             ui.add_space(3.0);
             ui.horizontal(|ui| {
                 if theme::chip(ui, tl!("One head"), *heads == ArrowHeads::End).clicked() {
                     app.change_prop("heads", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { heads, .. } = &mut it.kind {
-                            *heads = ArrowHeads::End;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            heads: Some(ArrowHeads::End),
+                            ..Default::default()
+                        },
+                    );
                 }
                 if theme::chip(ui, tl!("Two heads"), *heads == ArrowHeads::Both).clicked() {
                     app.change_prop("heads", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { heads, .. } = &mut it.kind {
-                            *heads = ArrowHeads::Both;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            heads: Some(ArrowHeads::Both),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
             ui.add_space(3.0);
@@ -1239,11 +1332,13 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 let mut d = *dashed;
                 if ui.checkbox(&mut d, tl!("Dashed")).changed() {
                     app.change_prop("dashed", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { dashed, .. } = &mut it.kind {
-                            *dashed = d;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            dashed: Some(d),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
             ui.horizontal(|ui| {
@@ -1254,22 +1349,26 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     .changed()
                 {
                     app.change_prop("curve", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { curve, .. } = &mut it.kind {
-                            *curve = c;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            curve: Some(c),
+                            ..Default::default()
+                        },
+                    );
                 }
                 if ui
                     .add(egui::Button::new(RichText::new(tl!("Straight")).size(9.0)).frame(false))
                     .clicked()
                 {
                     app.change_prop("curve", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        if let ItemKind::Arrow { curve, .. } = &mut it.kind {
-                            *curve = 0.0;
-                        }
-                    }
+                    app.update(
+                        id,
+                        ItemPatch {
+                            curve: Some(0.0),
+                            ..Default::default()
+                        },
+                    );
                 }
             });
         }
@@ -1326,8 +1425,15 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 {
                     let aspect = app.icons.aspect(icon).max(0.1);
                     app.change_prop("aspect", now);
-                    if let Some(it) = app.doc.find_mut(id) {
-                        it.h = it.w / aspect;
+                    let w = app.doc.find(id).map(|it| it.w);
+                    if let Some(w) = w {
+                        app.update(
+                            id,
+                            ItemPatch {
+                                h: Some(w / aspect),
+                                ..Default::default()
+                            },
+                        );
                     }
                 }
             });

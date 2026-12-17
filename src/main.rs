@@ -8,7 +8,8 @@ mod dialogs;
 mod panels;
 
 // The shared library's modules, under the paths the app's own modules use.
-pub use labcanvas::{export, i18n, icon_data, library, model, theme};
+use commands::{Command, ItemPatch};
+pub use labcanvas::{commands, export, i18n, icon_data, library, model, theme};
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -193,6 +194,8 @@ pub struct App {
     pub editing_text: Option<u64>,
     pub focus_text_field: bool,
     pub toast: Option<(String, f64)>,
+    /// The input time of the current frame, for notices raised outside a widget.
+    pub clock: f64,
     pub modal: Option<ModalKind>,
     pub new_canvas: NewCanvasDraft,
     pub export_scale: u32,
@@ -242,6 +245,7 @@ impl App {
             editing_text: None,
             focus_text_field: false,
             toast: None,
+            clock: 0.0,
             modal: None,
             new_canvas: NewCanvasDraft::default(),
             export_scale: 2,
@@ -268,6 +272,32 @@ impl App {
 
     pub fn notify(&mut self, msg: impl Into<String>, now: f64) {
         self.toast = Some((msg.into(), now));
+    }
+
+    /// Run a registered command on the figure. An error changes nothing and is shown as a
+    /// notice. Returns the id of an item the command created.
+    pub fn exec(&mut self, cmd: Command) -> Option<u64> {
+        match commands::apply(&mut self.doc, &cmd) {
+            Ok(applied) => {
+                // A replaced figure starts clean, as an opened one does.
+                self.dirty = !applied.replaced;
+                if applied.replaced {
+                    self.sel = None;
+                    self.editing_text = None;
+                    self.need_fit = true;
+                }
+                applied.created
+            }
+            Err(e) => {
+                self.notify(e, self.clock);
+                None
+            }
+        }
+    }
+
+    /// Change fields of one item through [`Command::UpdateItem`].
+    pub fn update(&mut self, id: u64, set: ItemPatch) {
+        self.exec(Command::UpdateItem { id, set });
     }
 
     pub fn push_undo(&mut self) {
@@ -315,19 +345,15 @@ impl App {
     pub fn delete_selected(&mut self) {
         if let Some(id) = self.sel {
             self.push_undo();
-            self.doc.remove(id);
+            self.exec(Command::RemoveItem { id });
             self.sel = None;
         }
     }
 
     pub fn duplicate_selected(&mut self) {
         if let Some(id) = self.sel {
-            if let Some(item) = self.doc.find(id).cloned() {
-                self.push_undo();
-                let mut copy = item;
-                copy.cx += 22.0;
-                copy.cy += 22.0;
-                let new_id = self.doc.push(copy);
+            self.push_undo();
+            if let Some(new_id) = self.exec(Command::DuplicateItem { id }) {
                 self.sel = Some(new_id);
             }
         }
@@ -345,8 +371,7 @@ impl App {
         };
         if target != idx {
             self.push_undo();
-            let item = self.doc.items.remove(idx);
-            self.doc.items.insert(target, item);
+            self.exec(Command::RestackItem { id, index: target });
         }
     }
 
@@ -408,10 +433,17 @@ impl App {
         }
         if nudge != Vec2::ZERO {
             if let Some(id) = self.sel {
-                self.push_undo();
-                if let Some(item) = self.doc.find_mut(id) {
-                    item.cx += nudge.x;
-                    item.cy += nudge.y;
+                if let Some(item) = self.doc.find(id) {
+                    let (cx, cy) = (item.cx + nudge.x, item.cy + nudge.y);
+                    self.push_undo();
+                    self.update(
+                        id,
+                        ItemPatch {
+                            cx: Some(cx),
+                            cy: Some(cy),
+                            ..Default::default()
+                        },
+                    );
                 }
             }
         }
@@ -774,6 +806,7 @@ fn first_line(s: &str) -> String {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.clock = self.now(&ctx);
         self.handle_shortcuts(&ctx);
         self.top_bar(ui);
         self.status_bar(ui);

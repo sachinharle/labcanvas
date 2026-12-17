@@ -102,6 +102,8 @@ fn heads_end() -> ArrowHeads {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Item {
+    /// Assigned by [`Doc::push`]; may be left out of an item given to `add_item`.
+    #[serde(default)]
     pub id: u64,
     pub kind: ItemKind,
     /// Centre of the item, in figure coordinates.
