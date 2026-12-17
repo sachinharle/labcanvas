@@ -14,16 +14,12 @@ pub const SOFT_BLUE: Rgb = [222, 236, 255];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum Align {
     Left,
+    #[default]
     Center,
     Right,
-}
-
-impl Default for Align {
-    fn default() -> Self {
-        Align::Center
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
