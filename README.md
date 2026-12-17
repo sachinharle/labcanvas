@@ -48,6 +48,12 @@ CRAFT_FONTS_DIR=$PWD/../craft-fonts cargo run --release
 
 Add `CRAFT_FONTS_REQUIRED=1` to make the build fail if the fonts can't be found.
 
+The interface is written in English and goes through the suite's translation
+system. Translations come from
+[storytold/craft-i18n](https://github.com/storytold/craft-i18n), another
+optional build input: set `CRAFT_I18N_DIR` to the absolute path of a checkout,
+and the app follows the system language where a translation exists.
+
 To run the automated tests:
 
 ```sh
@@ -111,7 +117,8 @@ button in the Inspector panel.
 
 - `src/` — application code (canvas, panels, dialogs, export).
 - `assets/icons/` — the bundled SVG icons and their credits.
-- `build.rs` — embeds Inter from craft-fonts when `CRAFT_FONTS_DIR` is set.
+- `build.rs` — embeds Inter from craft-fonts when `CRAFT_FONTS_DIR` is set, and
+  translation catalogs from craft-i18n when `CRAFT_I18N_DIR` is set.
 
 ## Status and limitations
 

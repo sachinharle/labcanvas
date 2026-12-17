@@ -222,9 +222,11 @@ impl App {
                         self.focus_text_field = false;
                     }
                     ui.label(
-                        egui::RichText::new("Enter for a new line · Esc or click away to finish")
-                            .size(9.5)
-                            .color(theme::MUTED),
+                        egui::RichText::new(tl!(
+                            "Enter for a new line · Esc or click away to finish"
+                        ))
+                        .size(9.5)
+                        .color(theme::MUTED),
                     );
                 })
         });
@@ -310,7 +312,8 @@ impl App {
             if self.tool == Tool::Text {
                 let (wx, wy) = to_world(self, rect, p);
                 self.push_undo();
-                let mut item = Item::text("Text label", wx, wy, 24.0, model::NAVY, Align::Center);
+                let mut item =
+                    Item::text(tl!("Text label"), wx, wy, 24.0, model::NAVY, Align::Center);
                 item.w = 160.0;
                 let id = self.doc.push(item);
                 self.sel = Some(id);
@@ -823,14 +826,14 @@ impl App {
             painter.text(
                 c + Vec2::new(0.0, 4.0),
                 Align2::CENTER_TOP,
-                "Blank canvas",
+                tl!("Blank canvas"),
                 FontId::proportional(16.0),
                 Color32::from_rgb(99, 114, 136),
             );
             painter.text(
                 c + Vec2::new(0.0, 25.0),
                 Align2::CENTER_TOP,
-                "Click an icon in the library, or press T to add a label",
+                tl!("Click an icon in the library, or press T to add a label"),
                 FontId::proportional(11.0),
                 Color32::from_rgb(150, 161, 177),
             );
@@ -1181,7 +1184,7 @@ impl App {
                                     ToggleIcon::Snap => self.doc.snap = !self.doc.snap,
                                 }
                             }
-                            resp.on_hover_text(label);
+                            resp.on_hover_text(tl!(label));
                         }
                     });
             });

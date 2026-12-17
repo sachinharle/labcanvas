@@ -35,16 +35,19 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
         .show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Library")
+                    RichText::new(tl!("Library"))
                         .size(15.0)
                         .strong()
                         .color(theme::TEXT),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        RichText::new(format!("{} open", app.icons.defs().len()))
-                            .size(10.0)
-                            .color(theme::MUTED),
+                        RichText::new(craft_i18n::fmt(
+                            tl!("{n} open"),
+                            &[("n", &app.icons.defs().len().to_string())],
+                        ))
+                        .size(10.0)
+                        .color(theme::MUTED),
                     );
                 });
             });
@@ -62,13 +65,15 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
             ui.separator();
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("3 open image libraries")
+                    RichText::new(tl!("3 open image libraries"))
                         .size(9.5)
                         .color(theme::MUTED),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
-                        .add(egui::Button::new(RichText::new("Credits").size(9.5)).frame(false))
+                        .add(
+                            egui::Button::new(RichText::new(tl!("Credits")).size(9.5)).frame(false),
+                        )
                         .clicked()
                     {
                         app.modal = Some(ModalKind::Credits);
@@ -89,6 +94,7 @@ fn tabs(ui: &mut egui::Ui, app: &mut App) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
         for (tab, label) in options {
+            let label = tl!(label);
             let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
             let selected = app.tab == tab;
             let fill = if selected {
@@ -126,7 +132,7 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut search)
-                .hint_text("Search the icon library")
+                .hint_text(tl!("Search the icon library"))
                 .margin(Vec2::new(9.0, 5.0)),
         );
         if !search.is_empty()
@@ -147,17 +153,34 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         .max_height(30.0)
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                if theme::chip(ui, &format!("All {}", defs.len()), cat.is_none()).clicked() {
+                if theme::chip(
+                    ui,
+                    &craft_i18n::fmt(tl!("All {n}"), &[("n", &defs.len().to_string())]),
+                    cat.is_none(),
+                )
+                .clicked()
+                {
                     app.category = None;
                 }
                 let new_count = library::count_new(defs);
                 if new_count > 0
-                    && theme::chip(ui, &format!("New {new_count}"), cat == Some(NEW_CATEGORY)).clicked()
+                    && theme::chip(
+                        ui,
+                        &craft_i18n::fmt(tl!("New {n}"), &[("n", &new_count.to_string())]),
+                        cat == Some(NEW_CATEGORY),
+                    )
+                    .clicked()
                 {
                     app.category = Some(NEW_CATEGORY);
                 }
                 for c in CATEGORIES {
-                    let label = format!("{} {}", c, library::count_in(defs, c));
+                    let label = craft_i18n::fmt(
+                        tl!("{category} {n}"),
+                        &[
+                            ("category", tl!(c)),
+                            ("n", &library::count_in(defs, c).to_string()),
+                        ],
+                    );
                     if theme::chip(ui, &label, cat == Some(*c)).clicked() {
                         app.category = Some(c);
                     }
@@ -174,12 +197,12 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.add_space(24.0);
         ui.vertical_centered(|ui| {
             ui.label(
-                RichText::new("No icons match that search")
+                RichText::new(tl!("No icons match that search"))
                     .size(12.0)
                     .color(theme::SUBTLE),
             );
             ui.label(
-                RichText::new("Try a broader word like “cell” or “DNA”")
+                RichText::new(tl!("Try a broader word like “cell” or “DNA”"))
                     .size(10.5)
                     .color(theme::MUTED),
             );
@@ -289,23 +312,26 @@ fn add_icon(app: &mut App, ctx: &egui::Context, key: &str) {
     let title = app
         .icons
         .find(key)
-        .map(|d| d.title.to_string())
+        .map(|d| tl!(d.title).to_string())
         .unwrap_or_else(|| key.to_string());
     let now = app.now(ctx);
     let credit = app
         .icons
         .find(key)
         .map(|d| format!("{} · {}", d.source, d.license))
-        .unwrap_or_else(|| "open image".to_string());
+        .unwrap_or_else(|| tl!("open image").to_string());
     app.notify(
-        format!("Added “{title}” to the centre of the figure · {credit}"),
+        craft_i18n::fmt(
+            tl!("Added “{title}” to the centre of the figure · {credit}"),
+            &[("title", &title), ("credit", &credit)],
+        ),
         now,
     );
 }
 
 fn templates_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
-        RichText::new("Ready-made layouts you can restyle")
+        RichText::new(tl!("Ready-made layouts you can restyle"))
             .size(10.5)
             .color(theme::SUBTLE),
     );
@@ -322,7 +348,10 @@ fn templates_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     app.tab = LibTab::Icons;
                     let now = app.now(ctx);
                     app.notify(
-                        format!("Started from the “{name}” template — everything is editable"),
+                        craft_i18n::fmt(
+                            tl!("Started from the “{name}” template — everything is editable"),
+                            &[("name", tl!(name))],
+                        ),
                         now,
                     );
                 }
@@ -332,6 +361,7 @@ fn templates_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
 }
 
 fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> bool {
+    let (name, desc) = (tl!(name), tl!(desc));
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 108.0), Sense::click());
     let hovered = resp.hovered();
@@ -383,7 +413,7 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
     p.text(
         Pos2::new(thumb.right() + 10.0, rect.bottom() - 18.0),
         Align2::LEFT_TOP,
-        "Use template →",
+        tl!("Use template →"),
         FontId::proportional(9.5),
         if hovered { theme::ACCENT } else { theme::MUTED },
     );
@@ -501,7 +531,7 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
 
 fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
     ui.label(
-        RichText::new("Top of the stack first · click to select")
+        RichText::new(tl!("Top of the stack first · click to select"))
             .size(10.0)
             .color(theme::MUTED),
     );
@@ -516,12 +546,12 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                 ItemKind::Icon { icon } => app
                     .icons
                     .find(icon)
-                    .map(|d| d.title.to_string())
+                    .map(|d| tl!(d.title).to_string())
                     .unwrap_or_else(|| icon.clone()),
                 ItemKind::Text { text, .. } => {
                     let line = text.lines().next().unwrap_or("").trim().to_string();
                     if line.is_empty() {
-                        "Empty text".to_string()
+                        tl!("Empty text").to_string()
                     } else {
                         line
                     }
@@ -538,9 +568,11 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
             if items.is_empty() {
                 ui.add_space(18.0);
                 ui.label(
-                    RichText::new("No objects yet — add an icon or start from a template.")
-                        .size(11.0)
-                        .color(theme::SUBTLE),
+                    RichText::new(tl!(
+                        "No objects yet — add an icon or start from a template."
+                    ))
+                    .size(11.0)
+                    .color(theme::SUBTLE),
                 );
                 return;
             }
@@ -621,7 +653,7 @@ pub fn inspector_panel(app: &mut App, root: &mut egui::Ui) {
         .show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Inspector")
+                    RichText::new(tl!("Inspector"))
                         .size(15.0)
                         .strong()
                         .color(theme::TEXT),
@@ -629,8 +661,11 @@ pub fn inspector_panel(app: &mut App, root: &mut egui::Ui) {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if app.sel.is_some()
                         && ui
-                            .add(egui::Button::new(RichText::new("Done").size(10.0)).frame(false))
-                            .on_hover_text("Deselect (Esc)")
+                            .add(
+                                egui::Button::new(RichText::new(tl!("Done")).size(10.0))
+                                    .frame(false),
+                            )
+                            .on_hover_text(tl!("Deselect (Esc)"))
                             .clicked()
                     {
                         app.sel = None;
@@ -660,23 +695,23 @@ fn section(ui: &mut egui::Ui, title: &str) {
 fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     let now = app.now(ctx);
     ui.label(
-        RichText::new("Canvas")
+        RichText::new(tl!("Canvas"))
             .size(13.0)
             .strong()
             .color(theme::TEXT),
     );
     ui.label(
-        RichText::new("Nothing selected. Pick an object to edit its style.")
+        RichText::new(tl!("Nothing selected. Pick an object to edit its style."))
             .size(10.5)
             .color(theme::SUBTLE),
     );
 
-    section(ui, "Figure");
+    section(ui, tl!("Figure"));
     let mut title = app.doc.title.clone();
     if ui
         .add(
             egui::TextEdit::singleline(&mut title)
-                .hint_text("Figure title")
+                .hint_text(tl!("Figure title"))
                 .desired_width(f32::INFINITY),
         )
         .changed()
@@ -686,7 +721,11 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     }
 
     ui.add_space(6.0);
-    ui.label(RichText::new("Page size").size(10.0).color(theme::SUBTLE));
+    ui.label(
+        RichText::new(tl!("Page size"))
+            .size(10.0)
+            .color(theme::SUBTLE),
+    );
     ui.horizontal_wrapped(|ui| {
         for (w, h, label) in [
             (1280.0f32, 720.0f32, "16:9"),
@@ -695,7 +734,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         ] {
             if theme::chip(
                 ui,
-                label,
+                tl!(label),
                 (app.doc.width - w).abs() < 1.0 && (app.doc.height - h).abs() < 1.0,
             )
             .clicked()
@@ -715,7 +754,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 egui::DragValue::new(&mut w)
                     .speed(1.0)
                     .range(320.0..=4096.0)
-                    .prefix("W "),
+                    .prefix(tl!("W ")),
             )
             .changed()
         {
@@ -729,7 +768,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 egui::DragValue::new(&mut h)
                     .speed(1.0)
                     .range(240.0..=4096.0)
-                    .prefix("H "),
+                    .prefix(tl!("H ")),
             )
             .changed()
         {
@@ -739,7 +778,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         }
     });
 
-    section(ui, "Background");
+    section(ui, tl!("Background"));
     ui.horizontal(|ui| {
         let mut bg = app.doc.bg;
         if color_row(ui, &mut bg) {
@@ -748,36 +787,42 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         }
     });
 
-    section(ui, "Guides");
+    section(ui, tl!("Guides"));
     let mut grid = app.doc.grid;
-    if ui.checkbox(&mut grid, "Show grid").changed() {
+    if ui.checkbox(&mut grid, tl!("Show grid")).changed() {
         app.doc.grid = grid;
     }
     let mut snap = app.doc.snap;
     if ui
-        .checkbox(&mut snap, "Snap to guides")
-        .on_hover_text("Align object centres and edges to the page and to other objects")
+        .checkbox(&mut snap, tl!("Snap to guides"))
+        .on_hover_text(tl!(
+            "Align object centres and edges to the page and to other objects"
+        ))
         .changed()
     {
         app.doc.snap = snap;
     }
 
-    section(ui, "About");
+    section(ui, tl!("About"));
     ui.label(
-        RichText::new("LabCanvas is a free, open illustrator for life-science figures. Icons come from open libraries (Bioicons CC0, Reactome and DBCLS CC BY 4.0). See Image credits.")
+        RichText::new(tl!("LabCanvas is a free, open illustrator for life-science figures. Icons come from open libraries (Bioicons CC0, Reactome and DBCLS CC BY 4.0). See Image credits."))
             .size(10.0)
             .color(theme::SUBTLE),
     );
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         if ui
-            .add(egui::Button::new(RichText::new("Image credits").size(10.5)))
+            .add(egui::Button::new(
+                RichText::new(tl!("Image credits")).size(10.5),
+            ))
             .clicked()
         {
             app.modal = Some(ModalKind::Credits);
         }
         if ui
-            .add(egui::Button::new(RichText::new("Quick start").size(10.5)))
+            .add(egui::Button::new(
+                RichText::new(tl!("Quick start")).size(10.5),
+            ))
             .clicked()
         {
             app.modal = Some(ModalKind::Help);
@@ -812,21 +857,26 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     .icons
                     .find(icon)
                     .map(|d| d.author.to_string())
-                    .unwrap_or_else(|| "Icon".into()),
-                ItemKind::Text { text, .. } => format!("{} characters", text.chars().count()),
+                    .unwrap_or_else(|| tl!("Icon").into()),
+                ItemKind::Text { text, .. } => crate::i18n::I18N.trn(
+                    crate::i18n::lang(),
+                    text.chars().count() as u64,
+                    "{n} character",
+                    "{n} characters",
+                ),
                 ItemKind::Shape { shape, .. } => shape.label().to_string(),
-                ItemKind::Arrow { .. } => "Connector".to_string(),
+                ItemKind::Arrow { .. } => tl!("Connector").to_string(),
             };
             ui.label(RichText::new(sub).size(9.0).color(theme::MUTED));
         });
     });
 
-    section(ui, "Layout");
+    section(ui, tl!("Layout"));
     egui::Grid::new("layout_grid")
         .num_columns(2)
         .spacing(Vec2::new(6.0, 5.0))
         .show(ui, |ui| {
-            ui.label(RichText::new("X").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("X")).size(10.0).color(theme::SUBTLE));
             let mut v = item.cx;
             if ui
                 .add(egui::DragValue::new(&mut v).speed(1.0).suffix(" px"))
@@ -838,7 +888,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             }
             ui.end_row();
-            ui.label(RichText::new("Y").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("Y")).size(10.0).color(theme::SUBTLE));
             let mut v = item.cy;
             if ui
                 .add(egui::DragValue::new(&mut v).speed(1.0).suffix(" px"))
@@ -850,7 +900,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             }
             ui.end_row();
-            ui.label(RichText::new("W").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("W")).size(10.0).color(theme::SUBTLE));
             let mut v = item.w;
             if ui
                 .add(
@@ -867,7 +917,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             }
             ui.end_row();
-            ui.label(RichText::new("H").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("H")).size(10.0).color(theme::SUBTLE));
             let mut v = item.h;
             if ui
                 .add(
@@ -889,7 +939,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
     if !item.is_text() {
         ui.add_space(3.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Angle").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("Angle")).size(10.0).color(theme::SUBTLE));
             let mut v = item.rot;
             if ui
                 .add(
@@ -917,7 +967,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         });
     } else {
         ui.label(
-            RichText::new("Text stays upright for legibility.")
+            RichText::new(tl!("Text stays upright for legibility."))
                 .size(9.0)
                 .color(theme::MUTED),
         );
@@ -925,7 +975,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
 
     ui.add_space(3.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Opacity").size(10.0).color(theme::SUBTLE));
+        ui.label(
+            RichText::new(tl!("Opacity"))
+                .size(10.0)
+                .color(theme::SUBTLE),
+        );
         let mut v = item.opacity;
         if ui
             .add(
@@ -954,7 +1008,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             color,
             align,
         } => {
-            section(ui, "Text");
+            section(ui, tl!("Text"));
             let mut t = text.clone();
             if ui
                 .add(
@@ -974,7 +1028,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             }
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Size").size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Size")).size(10.0).color(theme::SUBTLE));
                 let mut s = *size;
                 if ui
                     .add(
@@ -1000,7 +1054,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     (Align::Center, "Centre"),
                     (Align::Right, "Right"),
                 ] {
-                    if theme::chip(ui, label, *align == a).clicked() {
+                    if theme::chip(ui, tl!(label), *align == a).clicked() {
                         app.change_prop("align", now);
                         if let Some(it) = app.doc.find_mut(id) {
                             if let ItemKind::Text { align, .. } = &mut it.kind {
@@ -1028,9 +1082,9 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             stroke_width,
             radius,
         } => {
-            section(ui, "Shape");
+            section(ui, tl!("Shape"));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Fill").size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Fill")).size(10.0).color(theme::SUBTLE));
                 let mut c = *fill;
                 if color_row(ui, &mut c) {
                     app.change_prop("fill", now);
@@ -1043,7 +1097,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             });
             if *shape != ShapeKind::Line {
                 let mut has_stroke = stroke.is_some();
-                if ui.checkbox(&mut has_stroke, "Outline").changed() {
+                if ui.checkbox(&mut has_stroke, tl!("Outline")).changed() {
                     app.change_prop("stroke_on", now);
                     if let Some(it) = app.doc.find_mut(id) {
                         if let ItemKind::Shape { stroke, .. } = &mut it.kind {
@@ -1057,7 +1111,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
                 if let Some(sc) = stroke {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Line").size(10.0).color(theme::SUBTLE));
+                        ui.label(RichText::new(tl!("Line")).size(10.0).color(theme::SUBTLE));
                         let mut c = *sc;
                         if color_row(ui, &mut c) {
                             app.change_prop("stroke_color", now);
@@ -1088,7 +1142,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
                 if *shape == ShapeKind::Rect {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Corner").size(10.0).color(theme::SUBTLE));
+                        ui.label(RichText::new(tl!("Corner")).size(10.0).color(theme::SUBTLE));
                         let mut r = *radius;
                         if ui
                             .add(egui::Slider::new(&mut r, 0.0..=90.0).show_value(true))
@@ -1111,7 +1165,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                             egui::DragValue::new(&mut w)
                                 .speed(0.2)
                                 .range(0.5..=40.0)
-                                .prefix("Thickness ")
+                                .prefix(tl!("Thickness "))
                                 .suffix(" px"),
                         )
                         .changed()
@@ -1133,9 +1187,9 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             dashed,
             curve,
         } => {
-            section(ui, "Connector");
+            section(ui, tl!("Connector"));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Colour").size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Colour")).size(10.0).color(theme::SUBTLE));
                 let mut c = *color;
                 if color_row(ui, &mut c) {
                     app.change_prop("arrow_color", now);
@@ -1147,7 +1201,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Weight").size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Weight")).size(10.0).color(theme::SUBTLE));
                 let mut w = *width;
                 if ui
                     .add(egui::Slider::new(&mut w, 1.0..=14.0).show_value(true))
@@ -1163,7 +1217,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             });
             ui.add_space(3.0);
             ui.horizontal(|ui| {
-                if theme::chip(ui, "One head", *heads == ArrowHeads::End).clicked() {
+                if theme::chip(ui, tl!("One head"), *heads == ArrowHeads::End).clicked() {
                     app.change_prop("heads", now);
                     if let Some(it) = app.doc.find_mut(id) {
                         if let ItemKind::Arrow { heads, .. } = &mut it.kind {
@@ -1171,7 +1225,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         }
                     }
                 }
-                if theme::chip(ui, "Two heads", *heads == ArrowHeads::Both).clicked() {
+                if theme::chip(ui, tl!("Two heads"), *heads == ArrowHeads::Both).clicked() {
                     app.change_prop("heads", now);
                     if let Some(it) = app.doc.find_mut(id) {
                         if let ItemKind::Arrow { heads, .. } = &mut it.kind {
@@ -1183,7 +1237,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             ui.add_space(3.0);
             ui.horizontal(|ui| {
                 let mut d = *dashed;
-                if ui.checkbox(&mut d, "Dashed").changed() {
+                if ui.checkbox(&mut d, tl!("Dashed")).changed() {
                     app.change_prop("dashed", now);
                     if let Some(it) = app.doc.find_mut(id) {
                         if let ItemKind::Arrow { dashed, .. } = &mut it.kind {
@@ -1193,7 +1247,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Bow").size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Bow")).size(10.0).color(theme::SUBTLE));
                 let mut c = *curve;
                 if ui
                     .add(egui::Slider::new(&mut c, -0.6..=0.6).show_value(false))
@@ -1207,7 +1261,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     }
                 }
                 if ui
-                    .add(egui::Button::new(RichText::new("Straight").size(9.0)).frame(false))
+                    .add(egui::Button::new(RichText::new(tl!("Straight")).size(9.0)).frame(false))
                     .clicked()
                 {
                     app.change_prop("curve", now);
@@ -1220,18 +1274,18 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             });
         }
         ItemKind::Icon { icon } => {
-            section(ui, "Icon");
+            section(ui, tl!("Icon"));
             let info = app.icons.find(icon);
             let title = info
-                .map(|d| d.title.to_string())
+                .map(|d| tl!(d.title).to_string())
                 .unwrap_or_else(|| icon.clone());
             let author = info.map(|d| d.author.to_string()).unwrap_or_default();
             let license = info
                 .map(|d| d.license.to_string())
-                .unwrap_or_else(|| "open licence".into());
+                .unwrap_or_else(|| tl!("open licence").into());
             let source = info
                 .map(|d| d.source.to_string())
-                .unwrap_or_else(|| "open library".into());
+                .unwrap_or_else(|| tl!("open library").into());
             Frame::new()
                 .fill(theme::SOFT)
                 .corner_radius(9.0)
@@ -1245,7 +1299,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     );
                     if info.is_some_and(|d| d.is_new) {
                         ui.label(
-                            RichText::new("New in this version")
+                            RichText::new(tl!("New in this version"))
                                 .size(8.5)
                                 .color(theme::ACCENT),
                         );
@@ -1254,7 +1308,9 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             ui.add_space(5.0);
             ui.horizontal(|ui| {
                 if ui
-                    .add(egui::Button::new(RichText::new("Swap icon").size(10.5)))
+                    .add(egui::Button::new(
+                        RichText::new(tl!("Swap icon")).size(10.5),
+                    ))
                     .clicked()
                 {
                     app.tab = LibTab::Icons;
@@ -1262,8 +1318,10 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     app.category = None;
                 }
                 if ui
-                    .add(egui::Button::new(RichText::new("Keep aspect").size(10.5)))
-                    .on_hover_text("Match the height to the icon's natural proportions")
+                    .add(egui::Button::new(
+                        RichText::new(tl!("Keep aspect")).size(10.5),
+                    ))
+                    .on_hover_text(tl!("Match the height to the icon's natural proportions"))
                     .clicked()
                 {
                     let aspect = app.icons.aspect(icon).max(0.1);
@@ -1276,32 +1334,38 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         }
     }
 
-    section(ui, "Arrange");
+    section(ui, tl!("Arrange"));
     ui.horizontal_wrapped(|ui| {
         if ui
-            .add(egui::Button::new(RichText::new("Duplicate").size(10.5)))
-            .on_hover_text("⌘D")
+            .add(egui::Button::new(
+                RichText::new(tl!("Duplicate")).size(10.5),
+            ))
+            .on_hover_text(tl!("⌘D"))
             .clicked()
         {
             app.duplicate_selected();
         }
         if ui
-            .add(egui::Button::new(RichText::new("Forward").size(10.5)))
-            .on_hover_text("Bring one layer forward")
+            .add(egui::Button::new(RichText::new(tl!("Forward")).size(10.5)))
+            .on_hover_text(tl!("Bring one layer forward"))
             .clicked()
         {
             app.reorder_selected(true);
         }
         if ui
-            .add(egui::Button::new(RichText::new("Back").size(10.5)))
-            .on_hover_text("Send one layer back")
+            .add(egui::Button::new(RichText::new(tl!("Back")).size(10.5)))
+            .on_hover_text(tl!("Send one layer back"))
             .clicked()
         {
             app.reorder_selected(false);
         }
     });
     ui.add_space(4.0);
-    let delete = egui::Button::new(RichText::new("Delete object").size(10.5).color(theme::PINK));
+    let delete = egui::Button::new(
+        RichText::new(tl!("Delete object"))
+            .size(10.5)
+            .color(theme::PINK),
+    );
     if ui.add(delete).clicked() {
         app.delete_selected();
     }

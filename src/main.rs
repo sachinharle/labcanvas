@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[macro_use]
+mod i18n;
 mod canvas;
 mod dialogs;
 mod export;
@@ -36,27 +38,29 @@ pub enum Tool {
 impl Tool {
     pub fn name(&self) -> &'static str {
         match self {
-            Tool::Select => "Select (V)",
-            Tool::Text => "Text (T)",
-            Tool::Arrow => "Arrow (A)",
-            Tool::Rect => "Rectangle (R)",
-            Tool::Ellipse => "Ellipse (O)",
-            Tool::Triangle => "Triangle (G)",
-            Tool::Line => "Line (L)",
-            Tool::Pan => "Pan (H)",
+            Tool::Select => tl!("Select (V)"),
+            Tool::Text => tl!("Text (T)"),
+            Tool::Arrow => tl!("Arrow (A)"),
+            Tool::Rect => tl!("Rectangle (R)"),
+            Tool::Ellipse => tl!("Ellipse (O)"),
+            Tool::Triangle => tl!("Triangle (G)"),
+            Tool::Line => tl!("Line (L)"),
+            Tool::Pan => tl!("Pan (H)"),
         }
     }
 
     pub fn hint(&self) -> &'static str {
         match self {
-            Tool::Select => "Drag an item to move it · drag empty space to pan · scroll to zoom",
-            Tool::Text => "Click on the figure to place a text label",
-            Tool::Arrow => "Drag on the figure to draw an arrow",
-            Tool::Rect => "Drag on the figure to draw a rectangle",
-            Tool::Ellipse => "Drag on the figure to draw an ellipse",
-            Tool::Triangle => "Drag on the figure to draw a triangle",
-            Tool::Line => "Drag on the figure to draw a line",
-            Tool::Pan => "Drag anywhere to move around the figure",
+            Tool::Select => {
+                tl!("Drag an item to move it · drag empty space to pan · scroll to zoom")
+            }
+            Tool::Text => tl!("Click on the figure to place a text label"),
+            Tool::Arrow => tl!("Drag on the figure to draw an arrow"),
+            Tool::Rect => tl!("Drag on the figure to draw a rectangle"),
+            Tool::Ellipse => tl!("Drag on the figure to draw an ellipse"),
+            Tool::Triangle => tl!("Drag on the figure to draw a triangle"),
+            Tool::Line => tl!("Drag on the figure to draw a line"),
+            Tool::Pan => tl!("Drag anywhere to move around the figure"),
         }
     }
 }
@@ -97,7 +101,7 @@ impl Default for NewCanvasDraft {
             width: 1280.0,
             height: 720.0,
             bg: [255, 255, 255],
-            title: "Untitled figure".into(),
+            title: tl!("Untitled figure").into(),
             grid: false,
         }
     }
@@ -483,7 +487,7 @@ impl App {
                                 .color(theme::TEXT),
                         );
                         ui.label(
-                            egui::RichText::new("Open science illustrator")
+                            egui::RichText::new(tl!("Open science illustrator"))
                                 .size(10.0)
                                 .color(theme::MUTED),
                         );
@@ -499,11 +503,11 @@ impl App {
                             .font(FontId::proportional(14.0))
                             .desired_width(250.0)
                             .frame(Frame::NONE)
-                            .hint_text("Figure title"),
+                            .hint_text(tl!("Figure title")),
                     );
                     ui.add_space(2.0);
                     let new_canvas = egui::Button::new(
-                        egui::RichText::new("+  New canvas")
+                        egui::RichText::new(tl!("+  New canvas"))
                             .size(12.0)
                             .color(theme::ACCENT),
                     )
@@ -512,7 +516,7 @@ impl App {
                     .corner_radius(8.0);
                     if ui
                         .add(new_canvas)
-                        .on_hover_text("Start over on an empty page (⌘N)")
+                        .on_hover_text(tl!("Start over on an empty page (⌘N)"))
                         .clicked()
                     {
                         self.open_new_canvas();
@@ -520,13 +524,13 @@ impl App {
                     if ui
                         .add(
                             egui::Button::new(
-                                egui::RichText::new("Templates")
+                                egui::RichText::new(tl!("Templates"))
                                     .size(12.0)
                                     .color(theme::SUBTLE),
                             )
                             .frame(false),
                         )
-                        .on_hover_text("Browse ready-made layouts")
+                        .on_hover_text(tl!("Browse ready-made layouts"))
                         .clicked()
                     {
                         self.modal = Some(ModalKind::Templates);
@@ -534,7 +538,7 @@ impl App {
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let export = egui::Button::new(
-                            egui::RichText::new("  Export PNG  ")
+                            egui::RichText::new(tl!("  Export PNG  "))
                                 .size(13.0)
                                 .color(Color32::WHITE),
                         )
@@ -550,10 +554,10 @@ impl App {
                         if ui
                             .add_enabled(
                                 can_redo,
-                                egui::Button::new(egui::RichText::new("Redo").size(11.5))
+                                egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5))
                                     .frame(false),
                             )
-                            .on_hover_text("Redo (⌘⇧Z)")
+                            .on_hover_text(tl!("Redo (⌘⇧Z)"))
                             .clicked()
                         {
                             self.redo();
@@ -561,10 +565,10 @@ impl App {
                         if ui
                             .add_enabled(
                                 can_undo,
-                                egui::Button::new(egui::RichText::new("Undo").size(11.5))
+                                egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5))
                                     .frame(false),
                             )
-                            .on_hover_text("Undo (⌘Z)")
+                            .on_hover_text(tl!("Undo (⌘Z)"))
                             .clicked()
                         {
                             self.undo();
@@ -572,17 +576,17 @@ impl App {
                         ui.add_space(2.0);
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("Save").size(12.5))
+                                egui::Button::new(egui::RichText::new(tl!("Save")).size(12.5))
                                     .frame(false),
                             )
-                            .on_hover_text("Save the figure as a project file")
+                            .on_hover_text(tl!("Save the figure as a project file"))
                             .clicked()
                         {
                             self.modal = Some(ModalKind::Save);
                         }
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("Open").size(12.5))
+                                egui::Button::new(egui::RichText::new(tl!("Open")).size(12.5))
                                     .frame(false),
                             )
                             .clicked()
@@ -594,7 +598,7 @@ impl App {
                             .add(
                                 egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
                             )
-                            .on_hover_text("Quick start and shortcuts")
+                            .on_hover_text(tl!("Quick start and shortcuts"))
                             .clicked()
                         {
                             self.modal = Some(ModalKind::Help);
@@ -620,14 +624,17 @@ impl App {
                             ItemKind::Icon { icon } => self
                                 .icons
                                 .find(icon)
-                                .map(|d| d.title.to_string())
+                                .map(|d| tl!(d.title).to_string())
                                 .unwrap_or_else(|| icon.clone()),
                             ItemKind::Text { text, .. } => {
                                 format!("\u{201c}{}\u{201d}", first_line(text))
                             }
                             _ => item.type_name().to_string(),
                         };
-                        format!("{} selected · {extra}", item.type_name())
+                        craft_i18n::fmt(
+                            tl!("{kind} selected · {detail}"),
+                            &[("kind", item.type_name()), ("detail", &extra)],
+                        )
                     } else {
                         self.tool.hint().to_string()
                     };
@@ -635,7 +642,7 @@ impl App {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("Fit").size(11.0))
+                                egui::Button::new(egui::RichText::new(tl!("Fit")).size(11.0))
                                     .frame(false),
                             )
                             .clicked()

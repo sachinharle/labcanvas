@@ -1,4 +1,9 @@
-//! Embeds Inter from the optional craft-fonts build input.
+//! Embeds the optional build inputs: Inter from craft-fonts, and translation catalogs from
+//! craft-i18n.
+//!
+//! Translations: `CRAFT_I18N_DIR` names a storytold/craft-i18n checkout (absolute path). Unset,
+//! the interface is English, its source language. `CRAFT_I18N_REQUIRED=1` makes a missing
+//! checkout a build error. See craft-i18n-build's README.
 //!
 //! Set `CRAFT_FONTS_DIR` to an absolute path of a storytold/craft-fonts checkout to embed the
 //! faces in `WANTED` from its `fonts/latin-manifest.txt`. Unset, the app builds with egui's
@@ -12,6 +17,10 @@ use std::path::{Path, PathBuf};
 const WANTED: &[(&str, &str)] = &[("Inter", "Regular")];
 
 fn main() {
+    println!("cargo::rerun-if-changed=build.rs");
+    if let Err(e) = craft_i18n_build::Catalogs::new("labcanvas").write("craft_i18n.rs") {
+        println!("cargo::error={e}");
+    }
     println!("cargo::rerun-if-env-changed=CRAFT_FONTS_DIR");
     println!("cargo::rerun-if-env-changed=CRAFT_FONTS_REQUIRED");
     let required = std::env::var_os("CRAFT_FONTS_REQUIRED").is_some();
