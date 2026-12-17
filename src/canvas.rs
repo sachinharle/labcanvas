@@ -604,7 +604,7 @@ impl App {
                                 item.rot = 0.0;
                             }
                             _ => {
-                                item.cz_default(start);
+                                cz_default(item, start);
                             }
                         }
                     }
@@ -1236,14 +1236,12 @@ fn resize_geom(start: &Item, handle: usize, wx: f32, wy: f32) -> Option<(f32, f3
     Some((cx, cy, w, h, font))
 }
 
-impl Item {
-    fn cz_default(&mut self, start: (f32, f32)) {
-        self.cx = start.0 + 80.0;
-        self.cy = start.1 + 50.0;
-        self.w = 160.0;
-        self.h = 100.0;
-        self.rot = 0.0;
-    }
+fn cz_default(item: &mut Item, start: (f32, f32)) {
+    item.cx = start.0 + 80.0;
+    item.cy = start.1 + 50.0;
+    item.w = 160.0;
+    item.h = 100.0;
+    item.rot = 0.0;
 }
 
 #[derive(Clone, Copy)]

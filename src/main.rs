@@ -1,15 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[macro_use]
-mod i18n;
+extern crate labcanvas;
+
 mod canvas;
 mod dialogs;
-mod export;
-mod icon_data;
-mod library;
-mod model;
 mod panels;
-mod theme;
+
+// The shared library's modules, under the paths the app's own modules use.
+pub use labcanvas::{export, i18n, icon_data, library, model, theme};
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
