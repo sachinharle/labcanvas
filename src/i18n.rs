@@ -24,6 +24,7 @@ pub fn lang() -> craft_i18n::Lang {
 }
 
 /// The translation of an English interface string.
+#[macro_export]
 macro_rules! tl {
     ($s:expr) => {
         $crate::i18n::I18N.t($crate::i18n::lang(), $s)
