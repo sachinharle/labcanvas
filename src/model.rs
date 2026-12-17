@@ -34,10 +34,10 @@ pub enum ShapeKind {
 impl ShapeKind {
     pub fn label(&self) -> &'static str {
         match self {
-            ShapeKind::Rect => "Rectangle",
-            ShapeKind::Ellipse => "Ellipse",
-            ShapeKind::Triangle => "Triangle",
-            ShapeKind::Line => "Line",
+            ShapeKind::Rect => tl!("Rectangle"),
+            ShapeKind::Ellipse => tl!("Ellipse"),
+            ShapeKind::Triangle => tl!("Triangle"),
+            ShapeKind::Line => tl!("Line"),
         }
     }
 }
@@ -98,6 +98,8 @@ fn heads_end() -> ArrowHeads {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Item {
+    /// Assigned by [`Doc::push`]; may be left out of an item given to `add_item`.
+    #[serde(default)]
     pub id: u64,
     pub kind: ItemKind,
     /// Centre of the item, in figure coordinates.
@@ -201,10 +203,10 @@ impl Item {
 
     pub fn type_name(&self) -> &'static str {
         match &self.kind {
-            ItemKind::Icon { .. } => "Icon",
-            ItemKind::Text { .. } => "Text",
+            ItemKind::Icon { .. } => tl!("Icon"),
+            ItemKind::Text { .. } => tl!("Text"),
             ItemKind::Shape { shape, .. } => shape.label(),
-            ItemKind::Arrow { .. } => "Arrow",
+            ItemKind::Arrow { .. } => tl!("Arrow"),
         }
     }
 

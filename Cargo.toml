@@ -2,6 +2,7 @@
 name = "labcanvas"
 version = "0.1.0"
 edition = "2021"
+default-run = "labcanvas"
 
 [dependencies]
 eframe = "0.38"
@@ -12,6 +13,17 @@ resvg = "0.51"
 tiny-skia = "0.12"
 fontdue = "0.9"
 winit = "0.30"
+# storytold/craft-libs, every crate at one rev (house rule 10).
+craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+craft-jsonrpc = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+craft-mcp = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+log = "0.4"
+
+[build-dependencies]
+craft-i18n-build = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
 
 [profile.release]
 opt-level = 2
+
+[dev-dependencies]
+egui_kittest = "0.38"

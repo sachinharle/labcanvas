@@ -36,6 +36,24 @@ LabCanvas is written in Rust. You need the Rust toolchain, which includes
    The first build downloads and compiles the dependencies, so it can take a
    few minutes. Later runs are fast.
 
+LabCanvas uses the Inter typeface from
+[storytold/craft-fonts](https://github.com/storytold/craft-fonts). It is an
+optional build input: without it, the app uses egui's default font. To build
+with Inter, check out craft-fonts and give its absolute path:
+
+```sh
+git clone https://github.com/storytold/craft-fonts ../craft-fonts
+CRAFT_FONTS_DIR=$PWD/../craft-fonts cargo run --release
+```
+
+Add `CRAFT_FONTS_REQUIRED=1` to make the build fail if the fonts can't be found.
+
+The interface is written in English and goes through the suite's translation
+system. Translations come from
+[storytold/craft-i18n](https://github.com/storytold/craft-i18n), another
+optional build input: set `CRAFT_I18N_DIR` to the absolute path of a checkout,
+and the app follows the system language where a translation exists.
+
 To run the automated tests:
 
 ```sh
@@ -83,6 +101,28 @@ cargo run -- --screenshot shot.png
 Starts the app without taking focus, saves a PNG of the window after about 120
 frames, and exits.
 
+## Command line and automation
+
+`labcanvas-cli` runs the same commands as the app's panels, without a window:
+
+```sh
+cargo run --bin labcanvas-cli -- templates
+cargo run --bin labcanvas-cli -- run --commands edits.json --out figure.json
+cargo run --bin labcanvas-cli -- export figure.json figure.png --scale 2
+```
+
+A command file is a JSON array, for example
+`[{"command": "load_template", "index": 0}, {"command": "update_item", "id": 3, "set": {"opacity": 0.5}}]`.
+`labcanvas-cli commands` lists every command.
+
+For AI agents, `labcanvas-cli mcp` serves the commands over MCP on standard
+input and output. It only starts with the folders it may read from and write
+to, and refuses files outside them:
+
+```sh
+labcanvas-cli mcp --automation-read-root ~/figures --automation-write-root ~/figures
+```
+
 ## Icon credits and licences
 
 The icons come from three open libraries:
@@ -91,15 +131,16 @@ The icons come from three open libraries:
 - **Reactome Icon Library** (CC BY 4.0). © CSHL, OICR and EBI.
 - **DBCLS Togo Picture Gallery** (CC BY 4.0). © 2016 DBCLS TogoTV.
 
-The font, Inter, is licensed under the SIL Open Font License 1.1. Full details
-are in `assets/icons/CREDITS.md` and in the app under the **Image credits**
+The font, Inter, comes from craft-fonts and is licensed under the SIL Open Font
+License 1.1. Full details are in `ATTRIBUTION.md`, `assets/icons/CREDITS.md` and in the app under the **Image credits**
 button in the Inspector panel.
 
 ## Project layout
 
 - `src/` — application code (canvas, panels, dialogs, export).
 - `assets/icons/` — the bundled SVG icons and their credits.
-- `assets/fonts/` — the bundled Inter typeface and its licence.
+- `build.rs` — embeds Inter from craft-fonts when `CRAFT_FONTS_DIR` is set, and
+  translation catalogs from craft-i18n when `CRAFT_I18N_DIR` is set.
 
 ## Status and limitations
 

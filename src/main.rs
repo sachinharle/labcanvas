@@ -1,13 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[macro_use]
+extern crate labcanvas;
+
 mod canvas;
 mod dialogs;
-mod export;
-mod icon_data;
-mod library;
-mod model;
 mod panels;
-mod theme;
+
+// The shared library's modules, under the paths the app's own modules use.
+use commands::{Command, ItemPatch};
+pub use labcanvas::{commands, export, i18n, icon_data, library, model, theme};
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,27 +38,29 @@ pub enum Tool {
 impl Tool {
     pub fn name(&self) -> &'static str {
         match self {
-            Tool::Select => "Select (V)",
-            Tool::Text => "Text (T)",
-            Tool::Arrow => "Arrow (A)",
-            Tool::Rect => "Rectangle (R)",
-            Tool::Ellipse => "Ellipse (O)",
-            Tool::Triangle => "Triangle (G)",
-            Tool::Line => "Line (L)",
-            Tool::Pan => "Pan (H)",
+            Tool::Select => tl!("Select (V)"),
+            Tool::Text => tl!("Text (T)"),
+            Tool::Arrow => tl!("Arrow (A)"),
+            Tool::Rect => tl!("Rectangle (R)"),
+            Tool::Ellipse => tl!("Ellipse (O)"),
+            Tool::Triangle => tl!("Triangle (G)"),
+            Tool::Line => tl!("Line (L)"),
+            Tool::Pan => tl!("Pan (H)"),
         }
     }
 
     pub fn hint(&self) -> &'static str {
         match self {
-            Tool::Select => "Drag an item to move it · drag empty space to pan · scroll to zoom",
-            Tool::Text => "Click on the figure to place a text label",
-            Tool::Arrow => "Drag on the figure to draw an arrow",
-            Tool::Rect => "Drag on the figure to draw a rectangle",
-            Tool::Ellipse => "Drag on the figure to draw an ellipse",
-            Tool::Triangle => "Drag on the figure to draw a triangle",
-            Tool::Line => "Drag on the figure to draw a line",
-            Tool::Pan => "Drag anywhere to move around the figure",
+            Tool::Select => {
+                tl!("Drag an item to move it · drag empty space to pan · scroll to zoom")
+            }
+            Tool::Text => tl!("Click on the figure to place a text label"),
+            Tool::Arrow => tl!("Drag on the figure to draw an arrow"),
+            Tool::Rect => tl!("Drag on the figure to draw a rectangle"),
+            Tool::Ellipse => tl!("Drag on the figure to draw an ellipse"),
+            Tool::Triangle => tl!("Drag on the figure to draw a triangle"),
+            Tool::Line => tl!("Drag on the figure to draw a line"),
+            Tool::Pan => tl!("Drag anywhere to move around the figure"),
         }
     }
 }
@@ -97,7 +101,7 @@ impl Default for NewCanvasDraft {
             width: 1280.0,
             height: 720.0,
             bg: [255, 255, 255],
-            title: "Untitled figure".into(),
+            title: tl!("Untitled figure").into(),
             grid: false,
         }
     }
@@ -190,6 +194,8 @@ pub struct App {
     pub editing_text: Option<u64>,
     pub focus_text_field: bool,
     pub toast: Option<(String, f64)>,
+    /// The input time of the current frame, for notices raised outside a widget.
+    pub clock: f64,
     pub modal: Option<ModalKind>,
     pub new_canvas: NewCanvasDraft,
     pub export_scale: u32,
@@ -206,12 +212,12 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, shot: Option<ShotCfg>) -> Self {
         theme::install(&cc.egui_ctx);
         let doc = model::starter();
-        let mut icons = IconStore::new(theme::INTER.to_vec());
+        let mut icons = IconStore::new(theme::ui_font().to_vec());
         // Warm the icon cache off the critical path a little.
         for key in ["cell_animal", "membrane_receptor", "chromatin"] {
             let _ = icons.tree(key);
         }
-        let export_font = match ExportFont::new(theme::INTER) {
+        let export_font = match ExportFont::new(theme::ui_font()) {
             Ok(f) => Some(f),
             Err(e) => {
                 eprintln!("export font unavailable: {e}");
@@ -239,6 +245,7 @@ impl App {
             editing_text: None,
             focus_text_field: false,
             toast: None,
+            clock: 0.0,
             modal: None,
             new_canvas: NewCanvasDraft::default(),
             export_scale: 2,
@@ -265,6 +272,32 @@ impl App {
 
     pub fn notify(&mut self, msg: impl Into<String>, now: f64) {
         self.toast = Some((msg.into(), now));
+    }
+
+    /// Run a registered command on the figure. An error changes nothing and is shown as a
+    /// notice. Returns the id of an item the command created.
+    pub fn exec(&mut self, cmd: Command) -> Option<u64> {
+        match commands::apply(&mut self.doc, &cmd) {
+            Ok(applied) => {
+                // A replaced figure starts clean, as an opened one does.
+                self.dirty = !applied.replaced;
+                if applied.replaced {
+                    self.sel = None;
+                    self.editing_text = None;
+                    self.need_fit = true;
+                }
+                applied.created
+            }
+            Err(e) => {
+                self.notify(e, self.clock);
+                None
+            }
+        }
+    }
+
+    /// Change fields of one item through [`Command::UpdateItem`].
+    pub fn update(&mut self, id: u64, set: ItemPatch) {
+        self.exec(Command::UpdateItem { id, set });
     }
 
     pub fn push_undo(&mut self) {
@@ -312,19 +345,15 @@ impl App {
     pub fn delete_selected(&mut self) {
         if let Some(id) = self.sel {
             self.push_undo();
-            self.doc.remove(id);
+            self.exec(Command::RemoveItem { id });
             self.sel = None;
         }
     }
 
     pub fn duplicate_selected(&mut self) {
         if let Some(id) = self.sel {
-            if let Some(item) = self.doc.find(id).cloned() {
-                self.push_undo();
-                let mut copy = item;
-                copy.cx += 22.0;
-                copy.cy += 22.0;
-                let new_id = self.doc.push(copy);
+            self.push_undo();
+            if let Some(new_id) = self.exec(Command::DuplicateItem { id }) {
                 self.sel = Some(new_id);
             }
         }
@@ -342,8 +371,7 @@ impl App {
         };
         if target != idx {
             self.push_undo();
-            let item = self.doc.items.remove(idx);
-            self.doc.items.insert(target, item);
+            self.exec(Command::RestackItem { id, index: target });
         }
     }
 
@@ -405,10 +433,17 @@ impl App {
         }
         if nudge != Vec2::ZERO {
             if let Some(id) = self.sel {
-                self.push_undo();
-                if let Some(item) = self.doc.find_mut(id) {
-                    item.cx += nudge.x;
-                    item.cy += nudge.y;
+                if let Some(item) = self.doc.find(id) {
+                    let (cx, cy) = (item.cx + nudge.x, item.cy + nudge.y);
+                    self.push_undo();
+                    self.update(
+                        id,
+                        ItemPatch {
+                            cx: Some(cx),
+                            cy: Some(cy),
+                            ..Default::default()
+                        },
+                    );
                 }
             }
         }
@@ -483,7 +518,7 @@ impl App {
                                 .color(theme::TEXT),
                         );
                         ui.label(
-                            egui::RichText::new("Open science illustrator")
+                            egui::RichText::new(tl!("Open science illustrator"))
                                 .size(10.0)
                                 .color(theme::MUTED),
                         );
@@ -499,11 +534,11 @@ impl App {
                             .font(FontId::proportional(14.0))
                             .desired_width(250.0)
                             .frame(Frame::NONE)
-                            .hint_text("Figure title"),
+                            .hint_text(tl!("Figure title")),
                     );
                     ui.add_space(2.0);
                     let new_canvas = egui::Button::new(
-                        egui::RichText::new("+  New canvas")
+                        egui::RichText::new(tl!("+  New canvas"))
                             .size(12.0)
                             .color(theme::ACCENT),
                     )
@@ -512,7 +547,7 @@ impl App {
                     .corner_radius(8.0);
                     if ui
                         .add(new_canvas)
-                        .on_hover_text("Start over on an empty page (⌘N)")
+                        .on_hover_text(tl!("Start over on an empty page (⌘N)"))
                         .clicked()
                     {
                         self.open_new_canvas();
@@ -520,13 +555,13 @@ impl App {
                     if ui
                         .add(
                             egui::Button::new(
-                                egui::RichText::new("Templates")
+                                egui::RichText::new(tl!("Templates"))
                                     .size(12.0)
                                     .color(theme::SUBTLE),
                             )
                             .frame(false),
                         )
-                        .on_hover_text("Browse ready-made layouts")
+                        .on_hover_text(tl!("Browse ready-made layouts"))
                         .clicked()
                     {
                         self.modal = Some(ModalKind::Templates);
@@ -534,7 +569,7 @@ impl App {
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let export = egui::Button::new(
-                            egui::RichText::new("  Export PNG  ")
+                            egui::RichText::new(tl!("  Export PNG  "))
                                 .size(13.0)
                                 .color(Color32::WHITE),
                         )
@@ -550,10 +585,10 @@ impl App {
                         if ui
                             .add_enabled(
                                 can_redo,
-                                egui::Button::new(egui::RichText::new("Redo").size(11.5))
+                                egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5))
                                     .frame(false),
                             )
-                            .on_hover_text("Redo (⌘⇧Z)")
+                            .on_hover_text(tl!("Redo (⌘⇧Z)"))
                             .clicked()
                         {
                             self.redo();
@@ -561,10 +596,10 @@ impl App {
                         if ui
                             .add_enabled(
                                 can_undo,
-                                egui::Button::new(egui::RichText::new("Undo").size(11.5))
+                                egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5))
                                     .frame(false),
                             )
-                            .on_hover_text("Undo (⌘Z)")
+                            .on_hover_text(tl!("Undo (⌘Z)"))
                             .clicked()
                         {
                             self.undo();
@@ -572,17 +607,17 @@ impl App {
                         ui.add_space(2.0);
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("Save").size(12.5))
+                                egui::Button::new(egui::RichText::new(tl!("Save")).size(12.5))
                                     .frame(false),
                             )
-                            .on_hover_text("Save the figure as a project file")
+                            .on_hover_text(tl!("Save the figure as a project file"))
                             .clicked()
                         {
                             self.modal = Some(ModalKind::Save);
                         }
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("Open").size(12.5))
+                                egui::Button::new(egui::RichText::new(tl!("Open")).size(12.5))
                                     .frame(false),
                             )
                             .clicked()
@@ -594,7 +629,7 @@ impl App {
                             .add(
                                 egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
                             )
-                            .on_hover_text("Quick start and shortcuts")
+                            .on_hover_text(tl!("Quick start and shortcuts"))
                             .clicked()
                         {
                             self.modal = Some(ModalKind::Help);
@@ -620,14 +655,17 @@ impl App {
                             ItemKind::Icon { icon } => self
                                 .icons
                                 .find(icon)
-                                .map(|d| d.title.to_string())
+                                .map(|d| tl!(d.title).to_string())
                                 .unwrap_or_else(|| icon.clone()),
                             ItemKind::Text { text, .. } => {
                                 format!("\u{201c}{}\u{201d}", first_line(text))
                             }
                             _ => item.type_name().to_string(),
                         };
-                        format!("{} selected · {extra}", item.type_name())
+                        craft_i18n::fmt(
+                            tl!("{kind} selected · {detail}"),
+                            &[("kind", item.type_name()), ("detail", &extra)],
+                        )
                     } else {
                         self.tool.hint().to_string()
                     };
@@ -635,7 +673,7 @@ impl App {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("Fit").size(11.0))
+                                egui::Button::new(egui::RichText::new(tl!("Fit")).size(11.0))
                                     .frame(false),
                             )
                             .clicked()
@@ -710,11 +748,15 @@ impl App {
                     .inner_margin(Margin::symmetric(18, 11))
                     .show(ui, |ui| {
                         ui.set_max_width(440.0);
-                        ui.label(
+                        let label = ui.label(
                             egui::RichText::new(msg)
                                 .size(12.5)
                                 .color(Color32::from_white_alpha((245.0 * alpha) as u8)),
                         );
+                        // Announce the notice without moving focus (house rule 21).
+                        ui.ctx().accesskit_node_builder(label.id, |node| {
+                            node.set_live(egui::accesskit::Live::Polite);
+                        });
                     });
             });
         ctx.request_repaint_after(std::time::Duration::from_millis(120));
@@ -768,6 +810,7 @@ fn first_line(s: &str) -> String {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.clock = self.now(&ctx);
         self.handle_shortcuts(&ctx);
         self.top_bar(ui);
         self.status_bar(ui);
