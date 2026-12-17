@@ -337,28 +337,54 @@ fn draw_text(pm: &mut Pixmap, item: &Item, scale: f32, ef: &ExportFont) {
         return;
     }
     let px = (*size * scale).max(1.0);
+    let font = ef.font();
+    // Lay the text out as the canvas does (`layout_no_wrap`): at its natural width, breaking
+    // only at newlines, centred vertically on `cy`. The stored `w` is only as current as the
+    // app's last measurement, so it is not used to wrap.
     let mut layout = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
-    let settings = fontdue::layout::LayoutSettings {
-        x: (item.cx - item.w * 0.5) * scale,
-        y: (item.cy - item.h * 0.5) * scale,
-        max_width: Some(item.w * scale + 2.0),
+    let style = fontdue::layout::TextStyle::new(text, px, 0);
+    layout.reset(&fontdue::layout::LayoutSettings::default());
+    layout.append(&[font], &style);
+    let width = layout
+        .glyphs()
+        .iter()
+        .filter(|g| !g.parent.is_control())
+        .map(|g| {
+            g.x + font
+                .metrics_indexed(g.key.glyph_index, g.key.px)
+                .advance_width
+        })
+        .fold(0.0f32, f32::max);
+    let height = layout.height();
+    let anchor_x = item.cx * scale;
+    let left = match align {
+        Align::Left => anchor_x,
+        Align::Center => anchor_x - width * 0.5,
+        Align::Right => anchor_x - width,
+    };
+    layout.reset(&fontdue::layout::LayoutSettings {
+        x: left,
+        y: item.cy * scale - height * 0.5,
+        // A little slack so rounding never wraps the widest line.
+        max_width: Some(width + 1.0),
         horizontal_align: match align {
             Align::Left => fontdue::layout::HorizontalAlign::Left,
             Align::Center => fontdue::layout::HorizontalAlign::Center,
             Align::Right => fontdue::layout::HorizontalAlign::Right,
         },
-        wrap_hard_breaks: true,
         ..Default::default()
-    };
-    layout.reset(&settings);
-    layout.append(&[ef.font()], &fontdue::layout::TextStyle::new(text, px, 0));
+    });
+    layout.append(&[font], &style);
 
-    let font = ef.font();
     let w = pm.width() as i32;
     let h = pm.height() as i32;
     let data = pm.data_mut();
     let alpha = item.opacity.clamp(0.0, 1.0);
     for g in layout.glyphs() {
+        // A newline has no ink; drawing its glyph would draw the font's missing-glyph box.
+        if g.parent.is_control() {
+            continue;
+        }
         let (metrics, bitmap) = font.rasterize_indexed(g.key.glyph_index, g.key.px);
         if metrics.width == 0 || metrics.height == 0 {
             continue;
@@ -424,6 +450,97 @@ mod tests {
     use crate::library::{rasterize, IconStore};
     use crate::model;
     use crate::theme;
+
+    /// Bounds of the pixels that differ from white, as (left, top, right, bottom).
+    fn ink(pm: &Pixmap) -> Option<(u32, u32, u32, u32)> {
+        let mut b: Option<(u32, u32, u32, u32)> = None;
+        for (i, p) in pm.pixels().iter().enumerate() {
+            if p.red() < 200 {
+                let (x, y) = (i as u32 % pm.width(), i as u32 / pm.width());
+                b = Some(match b {
+                    None => (x, y, x, y),
+                    Some((l, t, r, btm)) => (l.min(x), t.min(y), r.max(x), btm.max(y)),
+                });
+            }
+        }
+        b
+    }
+
+    fn text_item(text: &str, align: Align, w: f32) -> model::Item {
+        model::Item {
+            id: 1,
+            kind: ItemKind::Text {
+                text: text.into(),
+                size: 20.0,
+                color: [0, 0, 0],
+                align,
+            },
+            cx: 200.0,
+            cy: 100.0,
+            w,
+            h: 24.0,
+            rot: 0.0,
+            opacity: 1.0,
+        }
+    }
+
+    fn draw(item: &model::Item) -> Pixmap {
+        let ef = ExportFont::new(theme::ui_font()).unwrap();
+        let mut pm = Pixmap::new(400, 200).unwrap();
+        pm.fill(tiny_skia::Color::WHITE);
+        draw_text(&mut pm, item, 1.0, &ef);
+        pm
+    }
+
+    // A text whose stored width was never measured (as after a command) still draws on one
+    // line, as the canvas draws it, and not one word per line.
+    #[test]
+    fn text_is_not_wrapped_to_a_stale_width() {
+        let (_, top, _, bottom) = ink(&draw(&text_item(
+            "How a cell reads a signal",
+            Align::Center,
+            10.0,
+        )))
+        .unwrap();
+        assert!(
+            bottom - top < 30,
+            "text spans {} px, so it wrapped",
+            bottom - top
+        );
+    }
+
+    // Alignment anchors the text at cx as the canvas does: left edge, centre or right edge.
+    #[test]
+    fn alignment_anchors_text_at_cx_like_the_canvas() {
+        let (l, _, _, _) = ink(&draw(&text_item("Signal", Align::Left, 300.0))).unwrap();
+        assert!(
+            (198..=206).contains(&l),
+            "left-aligned text starts at {l}, not at cx 200"
+        );
+        let (_, _, r, _) = ink(&draw(&text_item("Signal", Align::Right, 300.0))).unwrap();
+        assert!(
+            (194..=202).contains(&r),
+            "right-aligned text ends at {r}, not at cx 200"
+        );
+        let (l, _, r, _) = ink(&draw(&text_item("Signal", Align::Center, 3.0))).unwrap();
+        let mid = (l + r) / 2;
+        assert!(
+            (196..=204).contains(&mid),
+            "centred text is centred on {mid}, not on cx 200"
+        );
+    }
+
+    // A line break is not drawn as a missing-glyph box: two lines of ink, nothing else.
+    #[test]
+    fn newline_draws_no_box() {
+        let one = ink(&draw(&text_item("ab", Align::Left, 0.0))).unwrap();
+        let two = ink(&draw(&text_item("ab\n", Align::Left, 0.0))).unwrap();
+        assert_eq!(
+            one.2 - one.0,
+            two.2 - two.0,
+            "the newline added ink beside the text"
+        );
+    }
 
     #[test]
     fn every_icon_rasterizes() {
