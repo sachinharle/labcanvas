@@ -98,6 +98,7 @@ fn tabs(ui: &mut egui::Ui, app: &mut App) {
             let label = tl!(label);
             let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
             let selected = app.tab == tab;
+            theme::describe(ui, &resp, egui::Role::Tab, label, Some(selected));
             let fill = if selected {
                 theme::SOFT
             } else if resp.hovered() {
@@ -238,6 +239,7 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
 fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDef, w: f32) {
     let size = Vec2::new(w, w + 16.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    theme::describe(ui, &resp, egui::Role::Button, tl!(def.title), None);
     let hovered = resp.hovered();
     ui.painter().rect_filled(
         rect,
@@ -366,6 +368,7 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
     let (name, desc) = (tl!(name), tl!(desc));
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 108.0), Sense::click());
+    theme::describe(ui, &resp, egui::Role::Button, name, None);
     let hovered = resp.hovered();
     let p = ui.painter();
     p.rect_filled(rect, 11.0, Color32::WHITE);
@@ -582,6 +585,7 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                 let (rect, resp) =
                     ui.allocate_exact_size(Vec2::new(ui.available_width(), 30.0), Sense::click());
                 let selected = app.sel == Some(id);
+                theme::describe(ui, &resp, egui::Role::ListItem, &label, Some(selected));
                 if selected {
                     ui.painter().rect_filled(rect, 7.0, theme::ACCENT_SOFT);
                 } else if resp.hovered() {
@@ -1483,6 +1487,20 @@ fn color_row(ui: &mut egui::Ui, color: &mut [u8; 3]) -> bool {
         ui.spacing_mut().item_spacing = Vec2::new(3.0, 3.0);
         for swatch in SWATCHES {
             let (r, resp) = ui.allocate_exact_size(Vec2::splat(17.0), Sense::click());
+            let name = craft_i18n::fmt(
+                tl!("Colour {hex}"),
+                &[(
+                    "hex",
+                    &format!("#{:02x}{:02x}{:02x}", swatch[0], swatch[1], swatch[2]),
+                )],
+            );
+            theme::describe(
+                ui,
+                &resp,
+                egui::Role::RadioButton,
+                &name,
+                Some(*swatch == *color),
+            );
             ui.painter()
                 .circle_filled(r.center(), 7.0, theme::rgb(*swatch));
             if *swatch == *color {
