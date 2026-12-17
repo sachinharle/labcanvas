@@ -80,4 +80,4 @@ Paths and conventions:
 - Feature names and their checks: `docs/feature-names.md`.
 - Translations: `src/i18n.rs`. Wrap user-facing text in `tl!("English")`; fill values with `craft_i18n::fmt(tl!("Saved {name}"), &[("name", ..)])` and counts with `I18N.trn`, never with `format!` around English. Catalogs are the optional `CRAFT_I18N_DIR` build input (storytold/craft-i18n); add English only here. Licence names and the required credit lines stay as written.
 - Commands: every change to a figure is a `commands::Command` run through `commands::apply` (in the app, `App::exec` / `App::update`). Panels, canvas and dialogs MUST NOT assign to `app.doc` directly; add a command or a field of `ItemPatch` instead. Exceptions: opening a project file (`App::load_doc`), undo/redo history, and fitting text boxes to their text (`measure_texts`).
-- Not yet in place (see the RFC): automation interface and CLI, accessibility tree checks, craft-common-actions workflows.
+- Not yet in place (see the RFC): automation interface and CLI, accessibility tree checks.
