@@ -78,4 +78,4 @@ Paths and conventions:
 - Attribution file: `ATTRIBUTION.md`; required notices in `NOTICE`. Every icon added through the catalogue script needs a row in the same change.
 - Fonts: `assets/fonts/Inter.ttf` is embedded today; it is to move to storytold/craft-fonts through the optional `CRAFT_FONTS_DIR` build input.
 - Feature names and their checks: `docs/feature-names.md`.
-- Not yet in place (see the RFC): automation interface and CLI, translation system, registered commands for panel actions, accessibility tree checks, craft-common-actions workflows.
+- Not yet in place (see the RFC): automation interface and CLI, translation system, registered commands for panel actions, accessibility tree checks.
