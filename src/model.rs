@@ -34,10 +34,10 @@ pub enum ShapeKind {
 impl ShapeKind {
     pub fn label(&self) -> &'static str {
         match self {
-            ShapeKind::Rect => "Rectangle",
-            ShapeKind::Ellipse => "Ellipse",
-            ShapeKind::Triangle => "Triangle",
-            ShapeKind::Line => "Line",
+            ShapeKind::Rect => tl!("Rectangle"),
+            ShapeKind::Ellipse => tl!("Ellipse"),
+            ShapeKind::Triangle => tl!("Triangle"),
+            ShapeKind::Line => tl!("Line"),
         }
     }
 }
@@ -201,10 +201,10 @@ impl Item {
 
     pub fn type_name(&self) -> &'static str {
         match &self.kind {
-            ItemKind::Icon { .. } => "Icon",
-            ItemKind::Text { .. } => "Text",
+            ItemKind::Icon { .. } => tl!("Icon"),
+            ItemKind::Text { .. } => tl!("Text"),
             ItemKind::Shape { shape, .. } => shape.label(),
-            ItemKind::Arrow { .. } => "Arrow",
+            ItemKind::Arrow { .. } => tl!("Arrow"),
         }
     }
 

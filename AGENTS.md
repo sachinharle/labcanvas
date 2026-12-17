@@ -78,4 +78,5 @@ Paths and conventions:
 - Attribution file: `ATTRIBUTION.md`; required notices in `NOTICE`. Every icon added through the catalogue script needs a row in the same change.
 - Fonts: Inter Regular comes from storytold/craft-fonts (`fonts/latin-manifest.txt`) through the optional `CRAFT_FONTS_DIR` build input, read by `build.rs`; without it the egui default proportional font is used. Commit no font files here.
 - Feature names and their checks: `docs/feature-names.md`.
-- Not yet in place (see the RFC): automation interface and CLI, translation system, registered commands for panel actions, accessibility tree checks.
+- Translations: `src/i18n.rs`. Wrap user-facing text in `tl!("English")`; fill values with `craft_i18n::fmt(tl!("Saved {name}"), &[("name", ..)])` and counts with `I18N.trn`, never with `format!` around English. Catalogs are the optional `CRAFT_I18N_DIR` build input (storytold/craft-i18n); add English only here. Licence names and the required credit lines stay as written.
+- Not yet in place (see the RFC): automation interface and CLI, registered commands for panel actions, accessibility tree checks.

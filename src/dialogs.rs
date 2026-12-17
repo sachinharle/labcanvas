@@ -29,7 +29,7 @@ const CANVAS_BACKGROUNDS: &[(&str, Rgb)] = &[
 
 impl App {
     pub fn open_new_canvas(&mut self) {
-        self.new_canvas.title = "Untitled figure".into();
+        self.new_canvas.title = tl!("Untitled figure").into();
         self.modal = Some(ModalKind::NewCanvas);
     }
 
@@ -76,6 +76,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 }
 
 fn title(ui: &mut egui::Ui, heading: &str, sub: &str) {
+    let (heading, sub) = (tl!(heading), tl!(sub));
     ui.label(
         RichText::new(heading)
             .size(19.0)
@@ -90,7 +91,7 @@ fn close_row(ui: &mut egui::Ui) -> bool {
     ui.add_space(14.0);
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add(egui::Button::new(RichText::new("Close").size(11.5)).corner_radius(8.0))
+            ui.add(egui::Button::new(RichText::new(tl!("Close")).size(11.5)).corner_radius(8.0))
                 .clicked()
         })
         .inner
@@ -106,7 +107,11 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         "Choose a page size and background. You can add openly licensed icons, shapes and text straight away.",
     );
 
-    ui.label(RichText::new("Page size").size(10.0).color(theme::SUBTLE));
+    ui.label(
+        RichText::new(tl!("Page size"))
+            .size(10.0)
+            .color(theme::SUBTLE),
+    );
     ui.add_space(4.0);
     let mut chosen: Option<usize> = None;
     egui::Grid::new("new_canvas_presets")
@@ -144,7 +149,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     if app.new_canvas.preset == 4 {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Width").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("Width")).size(10.0).color(theme::SUBTLE));
             ui.add(
                 egui::DragValue::new(&mut app.new_canvas.width)
                     .speed(10.0)
@@ -152,7 +157,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     .suffix(" px"),
             );
             ui.add_space(10.0);
-            ui.label(RichText::new("Height").size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("Height")).size(10.0).color(theme::SUBTLE));
             ui.add(
                 egui::DragValue::new(&mut app.new_canvas.height)
                     .speed(10.0)
@@ -163,7 +168,11 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     }
 
     ui.add_space(12.0);
-    ui.label(RichText::new("Background").size(10.0).color(theme::SUBTLE));
+    ui.label(
+        RichText::new(tl!("Background"))
+            .size(10.0)
+            .color(theme::SUBTLE),
+    );
     ui.add_space(2.0);
     ui.horizontal(|ui| {
         for (name, color) in CANVAS_BACKGROUNDS {
@@ -175,25 +184,25 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
 
     ui.add_space(12.0);
     ui.label(
-        RichText::new("Figure title")
+        RichText::new(tl!("Figure title"))
             .size(10.0)
             .color(theme::SUBTLE),
     );
     ui.add(
         egui::TextEdit::singleline(&mut app.new_canvas.title)
             .desired_width(f32::INFINITY)
-            .hint_text("Untitled figure"),
+            .hint_text(tl!("Untitled figure")),
     );
     ui.add_space(6.0);
     ui.checkbox(
         &mut app.new_canvas.grid,
-        RichText::new("Show a light alignment grid").size(10.5),
+        RichText::new(tl!("Show a light alignment grid")).size(10.5),
     );
 
     ui.add_space(14.0);
     ui.horizontal(|ui| {
         let create = egui::Button::new(
-            RichText::new("Create blank canvas")
+            RichText::new(tl!("Create blank canvas"))
                 .size(12.5)
                 .color(Color32::WHITE),
         )
@@ -218,15 +227,17 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             app.modal = None;
             let now = app.now(ctx);
             app.notify(
-                "Blank canvas ready — click an icon or press T to add text",
+                tl!("Blank canvas ready — click an icon or press T to add text"),
                 now,
             );
             return;
         }
         ui.label(
-            RichText::new("Everything stays editable, and ⌘Z brings the old figure back.")
-                .size(9.5)
-                .color(theme::MUTED),
+            RichText::new(tl!(
+                "Everything stays editable, and ⌘Z brings the old figure back."
+            ))
+            .size(9.5)
+            .color(theme::MUTED),
         );
     });
 
@@ -243,6 +254,7 @@ fn canvas_preset_card(
     page_h: f32,
     selected: bool,
 ) -> bool {
+    let (name, desc) = (tl!(name), tl!(desc));
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(286.0, 76.0), Sense::click());
     let hovered = resp.hovered();
     let p = ui.painter();
@@ -343,6 +355,7 @@ fn canvas_preset_card(
 }
 
 fn background_swatch(ui: &mut egui::Ui, name: &str, color: Rgb, selected: bool) -> bool {
+    let name = tl!(name);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(86.0, 42.0), Sense::click());
     let p = ui.painter();
     let chip = Rect::from_min_size(rect.min, Vec2::new(34.0, 34.0));
@@ -390,12 +403,17 @@ fn templates_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     .inner_margin(Margin::same(12))
                     .show(ui, |ui| {
                         ui.set_width(280.0);
-                        ui.label(RichText::new(*name).size(12.5).strong().color(theme::TEXT));
-                        ui.label(RichText::new(*desc).size(10.0).color(theme::SUBTLE));
+                        ui.label(
+                            RichText::new(tl!(name))
+                                .size(12.5)
+                                .strong()
+                                .color(theme::TEXT),
+                        );
+                        ui.label(RichText::new(tl!(desc)).size(10.0).color(theme::SUBTLE));
                         ui.add_space(6.0);
                         if ui
                             .add(
-                                egui::Button::new(RichText::new("Use template").size(10.5))
+                                egui::Button::new(RichText::new(tl!("Use template")).size(10.5))
                                     .fill(Color32::WHITE)
                                     .corner_radius(7.0),
                             )
@@ -417,7 +435,10 @@ fn templates_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         app.modal = None;
         let now = app.now(ctx);
         app.notify(
-            format!("Loaded the “{name}” template — edit anything you like"),
+            craft_i18n::fmt(
+                tl!("Loaded the “{name}” template — edit anything you like"),
+                &[("name", tl!(name))],
+            ),
             now,
         );
         return;
@@ -435,7 +456,11 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         "Rendered offscreen at full resolution, independent of the window size.",
     );
 
-    ui.label(RichText::new("Resolution").size(10.0).color(theme::SUBTLE));
+    ui.label(
+        RichText::new(tl!("Resolution"))
+            .size(10.0)
+            .color(theme::SUBTLE),
+    );
     ui.horizontal(|ui| {
         for scale in 1..=3 {
             if theme::chip(ui, &format!("{scale}×"), app.export_scale == scale).clicked() {
@@ -455,18 +480,28 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     });
     ui.add_space(8.0);
 
-    ui.label(RichText::new("File name").size(10.0).color(theme::SUBTLE));
+    ui.label(
+        RichText::new(tl!("File name"))
+            .size(10.0)
+            .color(theme::SUBTLE),
+    );
     ui.add(
         egui::TextEdit::singleline(&mut app.export_name)
             .desired_width(f32::INFINITY)
-            .hint_text("figure"),
+            .hint_text(tl!("figure")),
     );
     ui.add_space(4.0);
     ui.label(
-        RichText::new(format!(
-            "Saves to {}/{}",
-            EXPORT_DIR,
-            export_file_name(&app.export_name, app.export_scale)
+        RichText::new(craft_i18n::fmt(
+            tl!("Saves to {path}"),
+            &[(
+                "path",
+                &format!(
+                    "{}/{}",
+                    EXPORT_DIR,
+                    export_file_name(&app.export_name, app.export_scale)
+                ),
+            )],
         ))
         .size(10.0)
         .color(theme::MUTED),
@@ -475,24 +510,44 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.add_space(12.0);
     if ui
         .add(
-            egui::Button::new(RichText::new("Export PNG").size(12.5).color(Color32::WHITE))
-                .fill(theme::ACCENT)
-                .stroke(Stroke::NONE)
-                .corner_radius(9.0)
-                .min_size(Vec2::new(130.0, 32.0)),
+            egui::Button::new(
+                RichText::new(tl!("Export PNG"))
+                    .size(12.5)
+                    .color(Color32::WHITE),
+            )
+            .fill(theme::ACCENT)
+            .stroke(Stroke::NONE)
+            .corner_radius(9.0)
+            .min_size(Vec2::new(130.0, 32.0)),
         )
         .clicked()
     {
         match export_now(app) {
             Ok((path, w, h)) => {
                 let now = app.now(ctx);
-                app.notify(format!("Exported {w} × {h} PNG to {}", path.display()), now);
+                app.notify(
+                    craft_i18n::fmt(
+                        tl!("Exported {w} × {h} PNG to {path}"),
+                        &[
+                            ("w", &w.to_string()),
+                            ("h", &h.to_string()),
+                            ("path", &path.display().to_string()),
+                        ],
+                    ),
+                    now,
+                );
                 app.modal = None;
                 return;
             }
             Err(e) => {
                 let now = app.now(ctx);
-                app.notify(format!("Could not export: {e}"), now);
+                app.notify(
+                    craft_i18n::fmt(
+                        tl!("Could not export: {error}"),
+                        &[("error", &e.to_string())],
+                    ),
+                    now,
+                );
             }
         }
     }
@@ -520,24 +575,31 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         "Save project",
         "Project files are portable JSON. Keep them next to your figures.",
     );
-    ui.label(RichText::new("File name").size(10.0).color(theme::SUBTLE));
+    ui.label(
+        RichText::new(tl!("File name"))
+            .size(10.0)
+            .color(theme::SUBTLE),
+    );
     ui.add(
         egui::TextEdit::singleline(&mut app.save_name)
             .desired_width(f32::INFINITY)
-            .hint_text("figure"),
+            .hint_text(tl!("figure")),
     );
     let name = format!("{}.json", slug(&app.save_name));
     ui.label(
-        RichText::new(format!("Saves to {PROJECT_DIR}/{name}"))
-            .size(10.0)
-            .color(theme::MUTED),
+        RichText::new(craft_i18n::fmt(
+            tl!("Saves to {path}"),
+            &[("path", &format!("{PROJECT_DIR}/{name}"))],
+        ))
+        .size(10.0)
+        .color(theme::MUTED),
     );
     ui.add_space(12.0);
     ui.horizontal(|ui| {
         if ui
             .add(
                 egui::Button::new(
-                    RichText::new("Save project")
+                    RichText::new(tl!("Save project"))
                         .size(12.0)
                         .color(Color32::WHITE),
                 )
@@ -558,19 +620,31 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             match result {
                 Ok(path) => {
                     let now = app.now(ctx);
-                    app.notify(format!("Saved project to {}", path.display()), now);
+                    app.notify(
+                        craft_i18n::fmt(
+                            tl!("Saved project to {path}"),
+                            &[("path", &path.display().to_string())],
+                        ),
+                        now,
+                    );
                     app.modal = None;
                     return;
                 }
                 Err(e) => {
                     let now = app.now(ctx);
-                    app.notify(format!("Could not save: {e}"), now);
+                    app.notify(
+                        craft_i18n::fmt(
+                            tl!("Could not save: {error}"),
+                            &[("error", &e.to_string())],
+                        ),
+                        now,
+                    );
                 }
             }
         }
         if ui
             .add(egui::Button::new(
-                RichText::new("Browse saved projects").size(10.5),
+                RichText::new(tl!("Browse saved projects")).size(10.5),
             ))
             .clicked()
         {
@@ -598,12 +672,12 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
                 ui.label(
-                    RichText::new("No saved projects yet.")
+                    RichText::new(tl!("No saved projects yet."))
                         .size(12.0)
                         .color(theme::SUBTLE),
                 );
                 ui.label(
-                    RichText::new("Use the Save button to write your first .json figure.")
+                    RichText::new(tl!("Use the Save button to write your first .json figure."))
                         .size(10.0)
                         .color(theme::MUTED),
                 );
@@ -635,9 +709,11 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                                     |ui| {
                                         if ui
                                             .add(
-                                                egui::Button::new(RichText::new("Open").size(10.5))
-                                                    .fill(theme::ACCENT_SOFT)
-                                                    .corner_radius(6.0),
+                                                egui::Button::new(
+                                                    RichText::new(tl!("Open")).size(10.5),
+                                                )
+                                                .fill(theme::ACCENT_SOFT)
+                                                .corner_radius(6.0),
                                             )
                                             .clicked()
                                         {
@@ -658,19 +734,34 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                                 app.save_name = slug(&name);
                                 app.modal = None;
                                 let now = app.now(ctx);
-                                app.notify(format!("Opened “{name}”"), now);
+                                app.notify(
+                                    craft_i18n::fmt(tl!("Opened “{name}”"), &[("name", &name)]),
+                                    now,
+                                );
                             }
                             Err(e) => {
                                 let now = app.now(ctx);
                                 app.notify(
-                                    format!("That file is not a LabCanvas project: {e}"),
+                                    craft_i18n::fmt(
+                                        tl!("That file is not a LabCanvas project: {error}"),
+                                        &[("error", &e.to_string())],
+                                    ),
                                     now,
                                 );
                             }
                         },
                         Err(e) => {
                             let now = app.now(ctx);
-                            app.notify(format!("Could not read {}: {e}", path.display()), now);
+                            app.notify(
+                                craft_i18n::fmt(
+                                    tl!("Could not read {path}: {error}"),
+                                    &[
+                                        ("path", &path.display().to_string()),
+                                        ("error", &e.to_string()),
+                                    ],
+                                ),
+                                now,
+                            );
                         }
                     }
                 }
@@ -696,18 +787,18 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
     });
     ui.add_space(12.0);
     ui.label(
-        RichText::new(format!(
-            "{} scientific icons from three open libraries",
-            crate::icon_data::ICONS.len()
+        RichText::new(craft_i18n::fmt(
+            tl!("{n} scientific icons from three open libraries"),
+            &[("n", &crate::icon_data::ICONS.len().to_string())],
         ))
         .size(12.0)
         .strong()
         .color(theme::TEXT),
     );
     ui.label(
-        RichText::new(
-            "CC0 artwork may be copied and remixed without attribution. CC BY 4.0 artwork stays open as long as the credit below travels with it. Every icon names its own source and licence in the library tooltip and the inspector.",
-        )
+        RichText::new(tl!(
+            "CC0 artwork may be copied and remixed without attribution. CC BY 4.0 artwork stays open as long as the credit below travels with it. Every icon names its own source and licence in the library tooltip and the inspector."
+        ))
         .size(10.0)
         .color(theme::SUBTLE),
     );
@@ -725,19 +816,19 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
         .spacing(Vec2::new(14.0, 5.0))
         .show(ui, |ui| {
             ui.label(
-                RichText::new("Source")
+                RichText::new(tl!("Source"))
                     .size(9.0)
                     .strong()
                     .color(theme::MUTED),
             );
             ui.label(
-                RichText::new("Licence")
+                RichText::new(tl!("Licence"))
                     .size(9.0)
                     .strong()
                     .color(theme::MUTED),
             );
             ui.label(
-                RichText::new("Icons")
+                RichText::new(tl!("Icons"))
                     .size(9.0)
                     .strong()
                     .color(theme::MUTED),
@@ -767,7 +858,7 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
         .inner_margin(Margin::symmetric(10, 8))
         .show(ui, |ui| {
             ui.label(
-                RichText::new("Required credit lines")
+                RichText::new(tl!("Required credit lines"))
                     .size(9.5)
                     .strong()
                     .color(theme::TEXT),
@@ -809,9 +900,14 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
                         ui.label(RichText::new(*source).size(9.0).color(theme::MUTED));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
-                                RichText::new(format!("{count} icons"))
-                                    .size(9.0)
-                                    .color(theme::MUTED),
+                                RichText::new(crate::i18n::I18N.trn(
+                                    crate::i18n::lang(),
+                                    *count as u64,
+                                    "{n} icon",
+                                    "{n} icons",
+                                ))
+                                .size(9.0)
+                                .color(theme::MUTED),
                             );
                         });
                         ui.end_row();
@@ -822,9 +918,9 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     ui.separator();
     ui.label(
-        RichText::new(
-            "Typeface: Inter by Rasmus Andersson (SIL Open Font License 1.1). SVG rendering: resvg. UI: egui and eframe. Built with Rust.",
-        )
+        RichText::new(tl!(
+            "Typeface: Inter by Rasmus Andersson (SIL Open Font License 1.1). SVG rendering: resvg. UI: egui and eframe. Built with Rust."
+        ))
         .size(9.5)
         .color(theme::MUTED),
     );
@@ -834,6 +930,7 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
 }
 
 fn icon_badge(ui: &mut egui::Ui, heading: &str, sub: &str) {
+    let (heading, sub) = (tl!(heading), tl!(sub));
     Frame::new()
         .fill(theme::SOFT)
         .corner_radius(9.0)
@@ -876,8 +973,13 @@ fn help_modal(ui: &mut egui::Ui) {
                 theme::ACCENT,
             );
             ui.vertical(|ui| {
-                ui.label(RichText::new(head).size(11.5).strong().color(theme::TEXT));
-                ui.label(RichText::new(body).size(10.0).color(theme::SUBTLE));
+                ui.label(
+                    RichText::new(tl!(head))
+                        .size(11.5)
+                        .strong()
+                        .color(theme::TEXT),
+                );
+                ui.label(RichText::new(tl!(body)).size(10.0).color(theme::SUBTLE));
             });
         });
         ui.add_space(5.0);
@@ -903,8 +1005,13 @@ fn help_modal(ui: &mut egui::Ui) {
                 ("Shift + scroll", "Pan sideways"),
                 ("Esc", "Finish text or deselect"),
             ] {
-                ui.label(RichText::new(keys).size(10.0).strong().color(theme::TEXT));
-                ui.label(RichText::new(what).size(10.0).color(theme::SUBTLE));
+                ui.label(
+                    RichText::new(tl!(keys))
+                        .size(10.0)
+                        .strong()
+                        .color(theme::TEXT),
+                );
+                ui.label(RichText::new(tl!(what)).size(10.0).color(theme::SUBTLE));
                 ui.end_row();
             }
         });
