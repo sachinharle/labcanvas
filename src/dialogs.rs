@@ -90,13 +90,8 @@ fn close_row(ui: &mut egui::Ui) -> bool {
     ui.add_space(14.0);
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui
-                .add(egui::Button::new(RichText::new("Close").size(11.5)).corner_radius(8.0))
+            ui.add(egui::Button::new(RichText::new("Close").size(11.5)).corner_radius(8.0))
                 .clicked()
-            {
-                return true;
-            }
-            false
         })
         .inner
     })
@@ -729,14 +724,38 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
         .num_columns(3)
         .spacing(Vec2::new(14.0, 5.0))
         .show(ui, |ui| {
-            ui.label(RichText::new("Source").size(9.0).strong().color(theme::MUTED));
-            ui.label(RichText::new("Licence").size(9.0).strong().color(theme::MUTED));
-            ui.label(RichText::new("Icons").size(9.0).strong().color(theme::MUTED));
+            ui.label(
+                RichText::new("Source")
+                    .size(9.0)
+                    .strong()
+                    .color(theme::MUTED),
+            );
+            ui.label(
+                RichText::new("Licence")
+                    .size(9.0)
+                    .strong()
+                    .color(theme::MUTED),
+            );
+            ui.label(
+                RichText::new("Icons")
+                    .size(9.0)
+                    .strong()
+                    .color(theme::MUTED),
+            );
             ui.end_row();
             for ((source, licence), count) in &by_source {
-                ui.label(RichText::new(*source).size(10.5).strong().color(theme::TEXT));
+                ui.label(
+                    RichText::new(*source)
+                        .size(10.5)
+                        .strong()
+                        .color(theme::TEXT),
+                );
                 ui.label(RichText::new(*licence).size(10.0).color(theme::SUBTLE));
-                ui.label(RichText::new(count.to_string()).size(10.0).color(theme::MUTED));
+                ui.label(
+                    RichText::new(count.to_string())
+                        .size(10.0)
+                        .color(theme::MUTED),
+                );
                 ui.end_row();
             }
         });

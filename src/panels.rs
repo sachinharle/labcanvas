@@ -152,7 +152,8 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 }
                 let new_count = library::count_new(defs);
                 if new_count > 0
-                    && theme::chip(ui, &format!("New {new_count}"), cat == Some(NEW_CATEGORY)).clicked()
+                    && theme::chip(ui, &format!("New {new_count}"), cat == Some(NEW_CATEGORY))
+                        .clicked()
                 {
                     app.category = Some(NEW_CATEGORY);
                 }
