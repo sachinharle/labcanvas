@@ -485,7 +485,7 @@ mod tests {
     }
 
     fn draw(item: &model::Item) -> Pixmap {
-        let ef = ExportFont::new(theme::INTER).unwrap();
+        let ef = ExportFont::new(theme::ui_font()).unwrap();
         let mut pm = Pixmap::new(400, 200).unwrap();
         pm.fill(tiny_skia::Color::WHITE);
         draw_text(&mut pm, item, 1.0, &ef);
