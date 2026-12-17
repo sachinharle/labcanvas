@@ -5,6 +5,7 @@ use eframe::egui::{
 };
 use egui::epaint::{Mesh, Vertex};
 
+use crate::commands::{Command, FigurePatch, ItemPatch};
 use crate::model::{self, Align, ArrowHeads, Item, ItemKind, ShapeKind};
 use crate::{theme, App, CreateKind, Drag, Guide, Tool};
 
@@ -233,12 +234,13 @@ impl App {
         let rect_out = shown.response.rect;
 
         if txt != text {
-            if let Some(item) = self.doc.find_mut(id) {
-                if let ItemKind::Text { text, .. } = &mut item.kind {
-                    *text = txt;
-                }
-            }
-            self.dirty = true;
+            self.update(
+                id,
+                ItemPatch {
+                    text: Some(txt),
+                    ..Default::default()
+                },
+            );
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             commit = true;
@@ -313,7 +315,9 @@ impl App {
                 let mut item =
                     Item::text(tl!("Text label"), wx, wy, 24.0, model::NAVY, Align::Center);
                 item.w = 160.0;
-                let id = self.doc.push(item);
+                let Some(id) = self.exec(Command::AddItem { item }) else {
+                    return;
+                };
                 self.sel = Some(id);
                 self.editing_text = Some(id);
                 self.focus_text_field = true;
@@ -412,7 +416,9 @@ impl App {
                     Item::shape(ShapeKind::Rect, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
                 ),
             };
-            let id = self.doc.push(item);
+            let Some(id) = self.exec(Command::AddItem { item }) else {
+                return;
+            };
             self.sel = Some(id);
             self.drag = Drag::Create {
                 id,
@@ -447,10 +453,14 @@ impl App {
                             pushed_now = true;
                         }
                         let (cx, cy) = self.snap_position(id, start.0 + dx, start.1 + dy);
-                        if let Some(item) = self.doc.find_mut(id) {
-                            item.cx = cx;
-                            item.cy = cy;
-                        }
+                        self.update(
+                            id,
+                            ItemPatch {
+                                cx: Some(cx),
+                                cy: Some(cy),
+                                ..Default::default()
+                            },
+                        );
                         self.drag = Drag::Move {
                             id,
                             grab,
@@ -473,15 +483,23 @@ impl App {
                                 self.push_undo();
                                 pushed_now = true;
                             }
-                            if let Some(item) = self.doc.find_mut(id) {
-                                item.cx = cx;
-                                item.cy = cy;
-                                item.w = w;
-                                item.h = h;
-                                if let ItemKind::Text { size, .. } = &mut item.kind {
-                                    *size = (font * *size).clamp(6.0, 220.0);
+                            let size = match self.doc.find(id).map(|i| &i.kind) {
+                                Some(ItemKind::Text { size, .. }) => {
+                                    Some((font * *size).clamp(6.0, 220.0))
                                 }
-                            }
+                                _ => None,
+                            };
+                            self.update(
+                                id,
+                                ItemPatch {
+                                    cx: Some(cx),
+                                    cy: Some(cy),
+                                    w: Some(w),
+                                    h: Some(h),
+                                    size,
+                                    ..Default::default()
+                                },
+                            );
                             self.drag = Drag::Resize {
                                 id,
                                 handle,
@@ -517,9 +535,13 @@ impl App {
                             self.push_undo();
                             pushed_now = true;
                         }
-                        if let Some(item) = self.doc.find_mut(id) {
-                            item.rot = deg;
-                        }
+                        self.update(
+                            id,
+                            ItemPatch {
+                                rot: Some(deg),
+                                ..Default::default()
+                            },
+                        );
                         self.drag = Drag::Rotate {
                             id,
                             center,
@@ -548,12 +570,16 @@ impl App {
                             self.push_undo();
                             pushed_now = true;
                         }
-                        if let Some(item) = self.doc.find_mut(id) {
-                            item.cx = cx;
-                            item.cy = cy;
-                            item.w = len;
-                            item.rot = rot;
-                        }
+                        self.update(
+                            id,
+                            ItemPatch {
+                                cx: Some(cx),
+                                cy: Some(cy),
+                                w: Some(len),
+                                rot: Some(rot),
+                                ..Default::default()
+                            },
+                        );
                         self.drag = Drag::ArrowEnd {
                             id,
                             end,
@@ -567,24 +593,25 @@ impl App {
                         let (wx, wy) = to_world(self, rect, p);
                         let dx = wx - start.0;
                         let dy = wy - start.1;
-                        if let Some(item) = self.doc.find_mut(id) {
-                            match shape {
-                                CreateKind::Line | CreateKind::Arrow => {
-                                    item.cx = start.0 + dx * 0.5;
-                                    item.cy = start.1 + dy * 0.5;
-                                    item.w = (dx * dx + dy * dy).sqrt().max(2.0);
-                                    item.rot = dy.atan2(dx).to_degrees();
-                                    item.h = 0.0;
-                                }
-                                _ => {
-                                    item.cx = start.0 + dx * 0.5;
-                                    item.cy = start.1 + dy * 0.5;
-                                    item.w = dx.abs().max(2.0);
-                                    item.h = dy.abs().max(2.0);
-                                    item.rot = 0.0;
-                                }
-                            }
-                        }
+                        let (w, h, rot) = match shape {
+                            CreateKind::Line | CreateKind::Arrow => (
+                                (dx * dx + dy * dy).sqrt().max(2.0),
+                                0.0,
+                                dy.atan2(dx).to_degrees(),
+                            ),
+                            _ => (dx.abs().max(2.0), dy.abs().max(2.0), 0.0),
+                        };
+                        self.update(
+                            id,
+                            ItemPatch {
+                                cx: Some(start.0 + dx * 0.5),
+                                cy: Some(start.1 + dy * 0.5),
+                                w: Some(w),
+                                h: Some(h),
+                                rot: Some(rot),
+                                ..Default::default()
+                            },
+                        );
                     }
                 }
                 Drag::None => {}
@@ -593,19 +620,21 @@ impl App {
 
         if released {
             if let Drag::Create { id, start, shape } = self.drag.clone() {
-                if let Some(item) = self.doc.find_mut(id) {
-                    if item.w < 6.0 || (item.h < 6.0 && !item.is_arrow()) {
-                        match shape {
-                            CreateKind::Line | CreateKind::Arrow => {
-                                item.cx = start.0 + 64.0;
-                                item.w = 128.0;
-                                item.rot = 0.0;
-                            }
-                            _ => {
-                                cz_default(item, start);
-                            }
-                        }
-                    }
+                let too_small = self
+                    .doc
+                    .find(id)
+                    .is_some_and(|item| item.w < 6.0 || (item.h < 6.0 && !item.is_arrow()));
+                if too_small {
+                    let set = match shape {
+                        CreateKind::Line | CreateKind::Arrow => ItemPatch {
+                            cx: Some(start.0 + 64.0),
+                            w: Some(128.0),
+                            rot: Some(0.0),
+                            ..Default::default()
+                        },
+                        _ => default_frame(start),
+                    };
+                    self.update(id, set);
                 }
             }
             self.guides.clear();
@@ -1177,10 +1206,20 @@ impl App {
                                 if active { theme::ACCENT } else { theme::SUBTLE },
                             );
                             if resp.clicked() {
-                                match kind {
-                                    ToggleIcon::Grid => self.doc.grid = !self.doc.grid,
-                                    ToggleIcon::Snap => self.doc.snap = !self.doc.snap,
-                                }
+                                let _ = match kind {
+                                    ToggleIcon::Grid => self.exec(Command::SetFigure {
+                                        set: FigurePatch {
+                                            grid: Some(!self.doc.grid),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    ToggleIcon::Snap => self.exec(Command::SetFigure {
+                                        set: FigurePatch {
+                                            snap: Some(!self.doc.snap),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                };
                             }
                             resp.on_hover_text(tl!(label));
                         }
@@ -1234,12 +1273,16 @@ fn resize_geom(start: &Item, handle: usize, wx: f32, wy: f32) -> Option<(f32, f3
     Some((cx, cy, w, h, font))
 }
 
-fn cz_default(item: &mut Item, start: (f32, f32)) {
-    item.cx = start.0 + 80.0;
-    item.cy = start.1 + 50.0;
-    item.w = 160.0;
-    item.h = 100.0;
-    item.rot = 0.0;
+/// The frame a shape gets when a click places it without dragging out a size.
+fn default_frame(start: (f32, f32)) -> ItemPatch {
+    ItemPatch {
+        cx: Some(start.0 + 80.0),
+        cy: Some(start.1 + 50.0),
+        w: Some(160.0),
+        h: Some(100.0),
+        rot: Some(0.0),
+        ..Default::default()
+    }
 }
 
 #[derive(Clone, Copy)]

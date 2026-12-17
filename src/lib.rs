@@ -3,6 +3,7 @@
 
 #[macro_use]
 pub mod i18n;
+pub mod commands;
 pub mod export;
 pub mod icon_data;
 pub mod library;

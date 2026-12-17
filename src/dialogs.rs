@@ -1,5 +1,6 @@
 //! Modal dialogs: templates, export, save/open, credits and help.
 
+use crate::commands::Command;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -212,17 +213,14 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         .min_size(Vec2::new(170.0, 34.0));
         if ui.add(create).clicked() {
             app.push_undo();
-            let mut doc = Doc::blank_canvas(
-                app.new_canvas.width,
-                app.new_canvas.height,
-                app.new_canvas.bg,
-            );
             let typed = app.new_canvas.title.trim();
-            if !typed.is_empty() {
-                doc.title = typed.to_string();
-            }
-            doc.grid = app.new_canvas.grid;
-            app.load_doc(doc);
+            app.exec(Command::NewCanvas {
+                width: app.new_canvas.width,
+                height: app.new_canvas.height,
+                background: app.new_canvas.bg,
+                grid: app.new_canvas.grid,
+                title: (!typed.is_empty()).then(|| typed.to_string()),
+            });
             app.tab = crate::LibTab::Icons;
             app.modal = None;
             let now = app.now(ctx);
@@ -429,9 +427,8 @@ fn templates_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         });
     if let Some(i) = chosen {
         let name = model::template_infos()[i].0;
-        let doc = model::template(i);
         app.push_undo();
-        app.load_doc(doc);
+        app.exec(Command::LoadTemplate { index: i });
         app.modal = None;
         let now = app.now(ctx);
         app.notify(
