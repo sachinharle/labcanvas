@@ -27,15 +27,16 @@ impl ExportFont {
 }
 
 fn paint(c: Rgb, alpha: f32) -> Paint<'static> {
-    let mut p = Paint::default();
-    p.shader = resvg::tiny_skia::Shader::SolidColor(Color::from_rgba8(
-        c[0],
-        c[1],
-        c[2],
-        (alpha.clamp(0.0, 1.0) * 255.0) as u8,
-    ));
-    p.anti_alias = true;
-    p
+    Paint {
+        shader: resvg::tiny_skia::Shader::SolidColor(Color::from_rgba8(
+            c[0],
+            c[1],
+            c[2],
+            (alpha.clamp(0.0, 1.0) * 255.0) as u8,
+        )),
+        anti_alias: true,
+        ..Paint::default()
+    }
 }
 
 fn rounded_rect(x0: f32, y0: f32, x1: f32, y1: f32, r: f32) -> Option<SkPath> {

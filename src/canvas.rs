@@ -271,9 +271,7 @@ impl App {
         let shift = ctx.input(|i| i.modifiers.shift);
         let toolbar = toolbar_rect(rect);
         let allowed = resp.hovered()
-            && pos.map_or(false, |p| {
-                !toolbar.contains(p) && editor.map_or(true, |r| !r.contains(p))
-            });
+            && pos.is_some_and(|p| !toolbar.contains(p) && editor.is_none_or(|r| !r.contains(p)));
 
         if allowed {
             let (sx, sy, pinch) = ctx.input(|i| {
@@ -715,7 +713,7 @@ impl App {
         for x in xs {
             for t in &vt {
                 let d = t - x;
-                if d.abs() <= tol && best_x.map_or(true, |(bd, _, _)| d.abs() < bd.abs()) {
+                if d.abs() <= tol && best_x.is_none_or(|(bd, _, _)| d.abs() < bd.abs()) {
                     best_x = Some((d, cx + d, *t));
                 }
             }
@@ -731,7 +729,7 @@ impl App {
         for y in ys {
             for t in &ht {
                 let d = t - y;
-                if d.abs() <= tol && best_y.map_or(true, |(bd, _, _)| d.abs() < bd.abs()) {
+                if d.abs() <= tol && best_y.is_none_or(|(bd, _, _)| d.abs() < bd.abs()) {
                     best_y = Some((d, cy + d, *t));
                 }
             }

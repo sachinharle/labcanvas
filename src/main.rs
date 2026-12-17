@@ -381,10 +381,10 @@ impl App {
         if cmd && ctx.input(|i| i.key_pressed(egui::Key::D)) {
             self.duplicate_selected();
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
-            if self.editing_text.is_none() {
-                self.delete_selected();
-            }
+        if ctx.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
+            && self.editing_text.is_none()
+        {
+            self.delete_selected();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             if self.editing_text.is_some() {
@@ -841,6 +841,8 @@ fn main() -> eframe::Result {
         }
     }
 
+    // Only the macOS block below changes the options.
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
     let mut options = eframe::NativeOptions {
         viewport,
         ..Default::default()
