@@ -78,4 +78,4 @@ Paths and conventions:
 - Attribution file: `ATTRIBUTION.md`; required notices in `NOTICE`. Every icon added through the catalogue script needs a row in the same change.
 - Fonts: Inter Regular comes from storytold/craft-fonts (`fonts/latin-manifest.txt`) through the optional `CRAFT_FONTS_DIR` build input, read by `build.rs`; without it the egui default proportional font is used. Commit no font files here.
 - Feature names and their checks: `docs/feature-names.md`.
-- Not yet in place (see the RFC): automation interface and CLI, translation system, registered commands for panel actions, accessibility tree checks, craft-common-actions workflows.
+- Not yet in place (see the RFC): automation interface and CLI, translation system, registered commands for panel actions, accessibility tree checks.
