@@ -197,6 +197,12 @@ pub struct App {
     /// The input time of the current frame, for notices raised outside a widget.
     pub clock: f64,
     pub modal: Option<ModalKind>,
+    /// Whether a dialog was showing last frame, and the widget that had focus when it opened,
+    /// which gets focus back when it closes.
+    pub modal_open: bool,
+    pub modal_opener: Option<egui::Id>,
+    pub modal_focus_pending: bool,
+    pub modal_returning: bool,
     pub new_canvas: NewCanvasDraft,
     pub export_scale: u32,
     pub export_name: String,
@@ -247,6 +253,10 @@ impl App {
             toast: None,
             clock: 0.0,
             modal: None,
+            modal_open: false,
+            modal_opener: None,
+            modal_focus_pending: false,
+            modal_returning: false,
             new_canvas: NewCanvasDraft::default(),
             export_scale: 2,
             export_name: "figure".into(),
@@ -388,7 +398,8 @@ impl App {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() {
+        // An open dialog owns the keyboard: Esc closes it and nothing behind it changes.
+        if ctx.egui_wants_keyboard_input() || self.modal.is_some() {
             return;
         }
         let (cmd, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));

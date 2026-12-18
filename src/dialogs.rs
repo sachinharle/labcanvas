@@ -46,7 +46,27 @@ impl App {
 }
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
-    let Some(kind) = app.modal else { return };
+    let Some(kind) = app.modal else {
+        return_focus(app, ctx);
+        return;
+    };
+    if !app.modal_open {
+        // Opening: remember what had focus and take it from the controls behind the dialog.
+        // egui lays a new dialog out unseen on its first frame, so its first control takes focus
+        // on the next one.
+        app.modal_open = true;
+        app.modal_opener = ctx.memory(|m| m.focused());
+        if let Some(id) = app.modal_opener {
+            ctx.memory_mut(|m| m.surrender_focus(id));
+        }
+        app.modal_focus_pending = true;
+        ctx.request_repaint();
+    } else if app.modal_focus_pending {
+        app.modal_focus_pending = false;
+        if ctx.memory(|m| m.focused()).is_none() {
+            ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+        }
+    }
     let resp = egui::Modal::new(Id::unique("labcanvas_modal"))
         .backdrop_color(Color32::from_black_alpha(80))
         .frame(
@@ -73,6 +93,26 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         });
     if resp.should_close() {
         app.modal = None;
+    }
+    if app.modal.is_none() {
+        return_focus(app, ctx);
+    }
+}
+
+/// After a dialog closes, however it closed, give focus back to the control that opened it.
+/// egui keeps the controls behind a dialog out of reach for one more frame after it closes, so
+/// the focus goes back on the frame after that.
+fn return_focus(app: &mut App, ctx: &egui::Context) {
+    if app.modal_open {
+        app.modal_open = false;
+        app.modal_focus_pending = false;
+        app.modal_returning = true;
+        ctx.request_repaint();
+    } else if app.modal_returning {
+        app.modal_returning = false;
+        if let Some(id) = app.modal_opener.take() {
+            ctx.memory_mut(|m| m.request_focus(id));
+        }
     }
 }
 
@@ -1069,4 +1109,59 @@ fn hairline(ui: &mut egui::Ui) {
     ui.painter().rect_filled(r, 0.0, theme::BORDER);
     ui.painter()
         .rect_stroke(r, 0.0, Stroke::NONE, StrokeKind::Inside);
+}
+
+#[cfg(test)]
+mod tests {
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    use crate::App;
+
+    // A keyboard user who opens a dialog lands inside it, and Esc closes it and puts focus
+    // back on the control that opened it, without touching the figure behind it.
+    #[test]
+    fn esc_closes_a_dialog_and_returns_focus_to_its_opener() {
+        // Name check off: with an item selected, the inspector's sliders and text box have no
+        // names on `main`; sachinmitwpu/labcanvas#10 names them. Turn it back on once that merges.
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .with_accessibility_check(false)
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        let picked = harness.state().doc.items.first().map(|i| i.id);
+        harness.state_mut().sel = picked;
+        harness.get_by_label(tl!("Save")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        assert!(
+            harness.state().modal.is_some(),
+            "Enter did not open the dialog"
+        );
+        assert!(
+            !harness.get_by_label(tl!("Save")).is_focused(),
+            "focus stayed behind the dialog"
+        );
+        assert!(
+            harness.query_by(|n| n.is_focused()).is_some(),
+            "nothing in the dialog took focus"
+        );
+
+        harness.key_press(egui::Key::Escape);
+        harness.run();
+        assert!(
+            harness.state().modal.is_none(),
+            "Esc did not close the dialog"
+        );
+        assert!(
+            harness.get_by_label(tl!("Save")).is_focused(),
+            "focus did not go back to the button that opened the dialog"
+        );
+        assert_eq!(
+            harness.state().sel,
+            picked,
+            "Esc for the dialog also cleared the selection behind it"
+        );
+    }
 }
