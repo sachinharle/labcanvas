@@ -197,6 +197,12 @@ pub struct App {
     /// The input time of the current frame, for notices raised outside a widget.
     pub clock: f64,
     pub modal: Option<ModalKind>,
+    /// Whether a dialog was showing last frame, and the widget that had focus when it opened,
+    /// which gets focus back when it closes.
+    pub modal_open: bool,
+    pub modal_opener: Option<egui::Id>,
+    pub modal_focus_pending: bool,
+    pub modal_returning: bool,
     pub new_canvas: NewCanvasDraft,
     pub export_scale: u32,
     pub export_name: String,
@@ -249,6 +255,10 @@ impl App {
             toast: None,
             clock: 0.0,
             modal: None,
+            modal_open: false,
+            modal_opener: None,
+            modal_focus_pending: false,
+            modal_returning: false,
             new_canvas: NewCanvasDraft::default(),
             export_scale: 2,
             export_name: "figure".into(),
@@ -391,7 +401,14 @@ impl App {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() {
+        // The editing keys work on the canvas and on a focused canvas item, not while another
+        // control has focus. An open dialog owns the keyboard: Esc closes it and nothing behind
+        // it changes.
+        let focused = ctx.memory(|m| m.focused());
+        let on_item = self
+            .sel
+            .is_some_and(|id| focused == Some(canvas::item_node_id(id)));
+        if self.modal.is_some() || (focused.is_some() && !on_item) {
             return;
         }
         let (cmd, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
@@ -970,4 +987,63 @@ fn main() -> eframe::Result {
         });
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::kittest::{NodeT, Queryable};
+    use egui_kittest::Harness;
+
+    fn harness() -> Harness<'static, App> {
+        Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None))
+    }
+
+    // A screen-reader or keyboard user reaches an item on the canvas as a node inside the
+    // canvas, focusing it selects it, and the arrow keys then move the item, not the focus.
+    #[test]
+    fn canvas_items_are_nodes_that_focus_selects_and_arrows_move() {
+        let mut harness = harness();
+        harness.run();
+        let (id, name, cx) = {
+            let app = harness.state();
+            let item = app
+                .doc
+                .items
+                .iter()
+                .find(|i| matches!(i.kind, ItemKind::Icon { .. }))
+                .expect("the starter figure has an icon");
+            let label = panels::item_label(app, item);
+            let name = craft_i18n::fmt(
+                tl!("{name}, {kind}"),
+                &[("name", &label), ("kind", item.type_name())],
+            );
+            (item.id, name, item.cx)
+        };
+        let node = harness.get_by_role_and_label(egui::Role::Image, &name);
+        let parent = node.parent().expect("the item node has a parent");
+        assert_eq!(
+            parent.accesskit_node().role(),
+            egui::Role::Canvas,
+            "the item is not inside the canvas"
+        );
+        node.focus();
+        harness.run();
+        assert_eq!(
+            harness.state().sel,
+            Some(id),
+            "focusing the item did not select it"
+        );
+        let node = harness.get_by_role_and_label(egui::Role::Image, &name);
+        assert!(node.accesskit_node().is_selected() == Some(true));
+
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        let moved = harness.state().doc.find(id).map(|i| i.cx).unwrap();
+        assert!(moved > cx, "ArrowRight did not move the focused item");
+        let node = harness.get_by_role_and_label(egui::Role::Image, &name);
+        assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
 }
