@@ -2,18 +2,144 @@
 
 use egui::{Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Visuals};
 
-pub const ACCENT: Color32 = Color32::from_rgb(37, 94, 220);
-pub const ACCENT_SOFT: Color32 = Color32::from_rgb(232, 240, 255);
-pub const TEXT: Color32 = Color32::from_rgb(23, 32, 48);
-pub const SUBTLE: Color32 = Color32::from_rgb(84, 98, 120);
-pub const MUTED: Color32 = Color32::from_rgb(96, 109, 129);
-pub const BORDER: Color32 = Color32::from_rgb(226, 232, 243);
-pub const BORDER_SOFT: Color32 = Color32::from_rgb(236, 240, 247);
-pub const PANEL: Color32 = Color32::from_rgb(255, 255, 255);
-pub const CANVAS_BG: Color32 = Color32::from_rgb(238, 241, 246);
-pub const SOFT: Color32 = Color32::from_rgb(246, 248, 252);
-pub const HOVER: Color32 = Color32::from_rgb(239, 243, 251);
-pub const PINK: Color32 = Color32::from_rgb(200, 30, 110);
+/// The interface colours. Read them through the functions below (`accent()`, `text()`, ...), so
+/// every palette applies.
+#[derive(Clone, Copy, Debug)]
+pub struct Palette {
+    pub accent: Color32,
+    pub accent_soft: Color32,
+    pub text: Color32,
+    pub subtle: Color32,
+    pub muted: Color32,
+    pub border: Color32,
+    pub border_soft: Color32,
+    pub panel: Color32,
+    pub canvas_bg: Color32,
+    pub soft: Color32,
+    pub hover: Color32,
+    pub pink: Color32,
+    /// The artboard's outline.
+    pub edge: Color32,
+    /// Text fields and other sunken areas.
+    pub field: Color32,
+    /// A button at rest.
+    pub control: Color32,
+    /// A button's outline under the pointer.
+    pub control_edge: Color32,
+    /// Outline width of buttons and fields.
+    pub stroke: f32,
+}
+
+pub const LIGHT: Palette = Palette {
+    accent: Color32::from_rgb(37, 94, 220),
+    accent_soft: Color32::from_rgb(232, 240, 255),
+    text: Color32::from_rgb(23, 32, 48),
+    subtle: Color32::from_rgb(84, 98, 120),
+    muted: Color32::from_rgb(96, 109, 129),
+    border: Color32::from_rgb(226, 232, 243),
+    border_soft: Color32::from_rgb(236, 240, 247),
+    panel: Color32::from_rgb(255, 255, 255),
+    canvas_bg: Color32::from_rgb(238, 241, 246),
+    soft: Color32::from_rgb(246, 248, 252),
+    hover: Color32::from_rgb(239, 243, 251),
+    pink: Color32::from_rgb(200, 30, 110),
+    edge: Color32::from_rgb(215, 222, 234),
+    field: Color32::from_rgb(252, 253, 255),
+    control: Color32::from_rgb(243, 246, 251),
+    control_edge: Color32::from_rgb(198, 212, 240),
+    stroke: 1.0,
+};
+
+/// For people who need stronger contrast: text reaches 7:1 and outlines 3:1 on every surface.
+pub const HIGH_CONTRAST: Palette = Palette {
+    accent: Color32::from_rgb(0, 51, 160),
+    accent_soft: Color32::from_rgb(222, 232, 255),
+    text: Color32::from_rgb(0, 0, 0),
+    subtle: Color32::from_rgb(28, 28, 28),
+    muted: Color32::from_rgb(40, 40, 40),
+    border: Color32::from_rgb(70, 70, 70),
+    border_soft: Color32::from_rgb(100, 100, 100),
+    panel: Color32::from_rgb(255, 255, 255),
+    canvas_bg: Color32::from_rgb(232, 232, 232),
+    soft: Color32::from_rgb(244, 244, 244),
+    hover: Color32::from_rgb(222, 232, 255),
+    pink: Color32::from_rgb(150, 0, 75),
+    edge: Color32::from_rgb(0, 0, 0),
+    field: Color32::from_rgb(255, 255, 255),
+    control: Color32::from_rgb(244, 244, 244),
+    control_edge: Color32::from_rgb(0, 0, 0),
+    stroke: 1.5,
+};
+
+static HIGH_CONTRAST_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the high-contrast palette is in use.
+pub fn high_contrast() -> bool {
+    HIGH_CONTRAST_ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Switch the high-contrast palette on or off and restyle the interface.
+pub fn set_high_contrast(ctx: &egui::Context, on: bool) {
+    HIGH_CONTRAST_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+    apply_style(ctx);
+}
+
+fn palette() -> &'static Palette {
+    if high_contrast() {
+        &HIGH_CONTRAST
+    } else {
+        &LIGHT
+    }
+}
+
+pub fn accent() -> Color32 {
+    palette().accent
+}
+pub fn accent_soft() -> Color32 {
+    palette().accent_soft
+}
+pub fn text() -> Color32 {
+    palette().text
+}
+pub fn subtle() -> Color32 {
+    palette().subtle
+}
+pub fn muted() -> Color32 {
+    palette().muted
+}
+pub fn border() -> Color32 {
+    palette().border
+}
+pub fn border_soft() -> Color32 {
+    palette().border_soft
+}
+pub fn panel() -> Color32 {
+    palette().panel
+}
+pub fn canvas_bg() -> Color32 {
+    palette().canvas_bg
+}
+pub fn soft() -> Color32 {
+    palette().soft
+}
+pub fn hover() -> Color32 {
+    palette().hover
+}
+pub fn pink() -> Color32 {
+    palette().pink
+}
+pub fn edge() -> Color32 {
+    palette().edge
+}
+pub fn field() -> Color32 {
+    palette().field
+}
+pub fn control() -> Color32 {
+    palette().control
+}
+pub fn control_edge() -> Color32 {
+    palette().control_edge
+}
 
 /// A font from the optional craft-fonts build input (see `build.rs`).
 pub struct CraftFont {
@@ -66,7 +192,12 @@ pub fn install(ctx: &egui::Context) {
             .insert(0, "inter".to_owned());
     }
     ctx.set_fonts(fonts);
+    apply_style(ctx);
+}
 
+/// Style egui's own widgets from the current palette.
+fn apply_style(ctx: &egui::Context) {
+    let p = palette();
     let mut style = (*ctx.style_of(egui::Theme::Light)).clone();
     style.text_styles.insert(
         TextStyle::Heading,
@@ -96,43 +227,43 @@ pub fn install(ctx: &egui::Context) {
 
     let v = &mut style.visuals;
     *v = Visuals::light();
-    v.override_text_color = Some(TEXT);
-    v.panel_fill = PANEL;
-    v.window_fill = PANEL;
-    v.faint_bg_color = SOFT;
-    v.extreme_bg_color = Color32::from_rgb(252, 253, 255);
-    v.selection.bg_fill = ACCENT.gamma_multiply(0.22);
-    v.selection.stroke = Stroke::new(1.0, ACCENT);
-    v.hyperlink_color = ACCENT;
+    v.override_text_color = Some(text());
+    v.panel_fill = panel();
+    v.window_fill = panel();
+    v.faint_bg_color = soft();
+    v.extreme_bg_color = field();
+    v.selection.bg_fill = accent().gamma_multiply(0.22);
+    v.selection.stroke = Stroke::new(p.stroke, accent());
+    v.hyperlink_color = accent();
     v.window_corner_radius = CornerRadius::same(14);
     v.menu_corner_radius = CornerRadius::same(10);
-    v.widgets.noninteractive.bg_fill = PANEL;
-    v.widgets.noninteractive.weak_bg_fill = SOFT;
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, BORDER);
-    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT);
+    v.widgets.noninteractive.bg_fill = panel();
+    v.widgets.noninteractive.weak_bg_fill = soft();
+    v.widgets.noninteractive.bg_stroke = Stroke::new(p.stroke, border());
+    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, text());
     v.widgets.noninteractive.corner_radius = CornerRadius::same(8);
 
-    v.widgets.inactive.bg_fill = Color32::from_rgb(243, 246, 251);
-    v.widgets.inactive.weak_bg_fill = Color32::from_rgb(243, 246, 251);
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0, BORDER);
-    v.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT);
+    v.widgets.inactive.bg_fill = control();
+    v.widgets.inactive.weak_bg_fill = control();
+    v.widgets.inactive.bg_stroke = Stroke::new(p.stroke, border());
+    v.widgets.inactive.fg_stroke = Stroke::new(1.0, text());
     v.widgets.inactive.corner_radius = CornerRadius::same(8);
 
-    v.widgets.hovered.bg_fill = HOVER;
-    v.widgets.hovered.weak_bg_fill = HOVER;
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0, Color32::from_rgb(198, 212, 240));
-    v.widgets.hovered.fg_stroke = Stroke::new(1.0, TEXT);
+    v.widgets.hovered.bg_fill = hover();
+    v.widgets.hovered.weak_bg_fill = hover();
+    v.widgets.hovered.bg_stroke = Stroke::new(p.stroke, control_edge());
+    v.widgets.hovered.fg_stroke = Stroke::new(1.0, text());
     v.widgets.hovered.corner_radius = CornerRadius::same(8);
 
-    v.widgets.active.bg_fill = ACCENT_SOFT;
-    v.widgets.active.weak_bg_fill = ACCENT_SOFT;
-    v.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
-    v.widgets.active.fg_stroke = Stroke::new(1.0, TEXT);
+    v.widgets.active.bg_fill = accent_soft();
+    v.widgets.active.weak_bg_fill = accent_soft();
+    v.widgets.active.bg_stroke = Stroke::new(p.stroke, accent());
+    v.widgets.active.fg_stroke = Stroke::new(1.0, text());
     v.widgets.active.corner_radius = CornerRadius::same(8);
 
-    v.widgets.open.bg_fill = HOVER;
-    v.widgets.open.weak_bg_fill = HOVER;
-    v.widgets.open.bg_stroke = Stroke::new(1.0, BORDER);
+    v.widgets.open.bg_fill = hover();
+    v.widgets.open.weak_bg_fill = hover();
+    v.widgets.open.bg_stroke = Stroke::new(p.stroke, border());
     v.widgets.open.corner_radius = CornerRadius::same(8);
 
     v.window_shadow = egui::epaint::Shadow {
@@ -157,12 +288,12 @@ pub fn chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
     let text =
         egui::RichText::new(label)
             .size(12.0)
-            .color(if selected { Color32::WHITE } else { TEXT });
+            .color(if selected { Color32::WHITE } else { text() });
     let mut button = egui::Button::new(text)
         .corner_radius(CornerRadius::same(20))
         .min_size(egui::vec2(0.0, 24.0));
     if selected {
-        button = button.fill(ACCENT).stroke(Stroke::NONE);
+        button = button.fill(accent()).stroke(Stroke::NONE);
     }
     let resp = ui.add(button);
     let enabled = ui.is_enabled();
@@ -190,7 +321,7 @@ pub fn describe(
         ui.painter().rect_stroke(
             resp.rect.expand(2.0),
             CornerRadius::same(9),
-            Stroke::new(2.0, ACCENT),
+            Stroke::new(2.0, accent()),
             egui::StrokeKind::Outside,
         );
     }
@@ -217,31 +348,58 @@ mod tests {
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
     }
 
-    // House rule 21: text at least 4.5:1 on every surface it is drawn on. LabCanvas has one,
-    // light, theme.
-    #[test]
-    fn text_colours_reach_4_5_to_1_on_every_surface() {
+    // House rule 21: text at least 4.5:1 on every surface it is drawn on.
+    fn check_text_contrast(p: &Palette, min: f64) {
         let surfaces = [
-            ("PANEL", PANEL),
-            ("SOFT", SOFT),
-            ("CANVAS_BG", CANVAS_BG),
-            ("HOVER", HOVER),
-            ("ACCENT_SOFT", ACCENT_SOFT),
+            ("panel", p.panel),
+            ("soft", p.soft),
+            ("canvas_bg", p.canvas_bg),
+            ("hover", p.hover),
+            ("accent_soft", p.accent_soft),
         ];
         for (fg_name, fg) in [
-            ("TEXT", TEXT),
-            ("SUBTLE", SUBTLE),
-            ("MUTED", MUTED),
-            ("ACCENT", ACCENT),
-            ("PINK", PINK),
+            ("text", p.text),
+            ("subtle", p.subtle),
+            ("muted", p.muted),
+            ("accent", p.accent),
+            ("pink", p.pink),
         ] {
             for (bg_name, bg) in surfaces {
                 let c = contrast(fg, bg);
-                assert!(c >= 4.5, "{fg_name} on {bg_name} is {c:.2}:1");
+                assert!(c >= min, "{fg_name} on {bg_name} is {c:.2}:1");
             }
         }
-        let on_accent = contrast(Color32::WHITE, ACCENT);
-        assert!(on_accent >= 4.5, "white on ACCENT is {on_accent:.2}:1");
+        let on_accent = contrast(Color32::WHITE, p.accent);
+        assert!(on_accent >= min, "white on accent is {on_accent:.2}:1");
+    }
+
+    #[test]
+    fn text_colours_reach_4_5_to_1_on_every_surface() {
+        check_text_contrast(&LIGHT, 4.5);
+    }
+
+    // High contrast: text 7:1, and every outline 3:1 against what it sits on, so the edges of
+    // controls, panels and the artboard can be seen.
+    #[test]
+    fn high_contrast_text_reaches_7_to_1_and_outlines_3_to_1() {
+        let p = &HIGH_CONTRAST;
+        check_text_contrast(p, 7.0);
+        for (edge_name, edge) in [
+            ("border", p.border),
+            ("border_soft", p.border_soft),
+            ("edge", p.edge),
+            ("control_edge", p.control_edge),
+        ] {
+            for (bg_name, bg) in [
+                ("panel", p.panel),
+                ("soft", p.soft),
+                ("canvas_bg", p.canvas_bg),
+                ("control", p.control),
+            ] {
+                let c = contrast(edge, bg);
+                assert!(c >= 3.0, "{edge_name} on {bg_name} is {c:.2}:1");
+            }
+        }
     }
 
     // A hand-drawn control is reached by Tab, says what it is, and Space works it.

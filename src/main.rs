@@ -212,6 +212,8 @@ pub struct App {
     pub shot: Option<ShotState>,
     pub dirty: bool,
     pub show_toolbar_tip: bool,
+    /// The text size last announced, as egui's zoom factor.
+    pub text_zoom: f32,
     /// The canvas's area on screen last frame, for keyboard placement.
     pub canvas_rect: Option<egui::Rect>,
 }
@@ -275,6 +277,7 @@ impl App {
             }),
             dirty: false,
             show_toolbar_tip: true,
+            text_zoom: 1.0,
             canvas_rect: None,
         }
     }
@@ -540,20 +543,81 @@ impl App {
         }
     }
 
+    /// High contrast and text size (house rule 21). Text size is egui's zoom, which also follows
+    /// Cmd/Ctrl with + and -; `announce_text_size` reads any change out.
+    fn display_menu(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        ui.menu_button(egui::RichText::new(tl!("Display")).size(12.5), |ui| {
+            let mut hc = theme::high_contrast();
+            if ui.checkbox(&mut hc, tl!("High contrast")).changed() {
+                theme::set_high_contrast(&ctx, hc);
+                let msg = if hc {
+                    tl!("High contrast on")
+                } else {
+                    tl!("High contrast off")
+                };
+                self.notify(msg, self.clock);
+            }
+            ui.separator();
+            ui.label(craft_i18n::fmt(
+                tl!("Text size {n}%"),
+                &[("n", &format!("{:.0}", ctx.zoom_factor() * 100.0))],
+            ));
+            let shortcut = |s: &egui::KeyboardShortcut| ctx.format_shortcut(s);
+            use egui::gui_zoom::kb_shortcuts as keys;
+            if ui
+                .add(egui::Button::new(tl!("Larger text")).shortcut_text(shortcut(&keys::ZOOM_IN)))
+                .clicked()
+            {
+                egui::gui_zoom::zoom_in(&ctx);
+            }
+            if ui
+                .add(
+                    egui::Button::new(tl!("Smaller text")).shortcut_text(shortcut(&keys::ZOOM_OUT)),
+                )
+                .clicked()
+            {
+                egui::gui_zoom::zoom_out(&ctx);
+            }
+            if ui
+                .add(
+                    egui::Button::new(tl!("Reset text size"))
+                        .shortcut_text(shortcut(&keys::ZOOM_RESET)),
+                )
+                .clicked()
+            {
+                ctx.set_zoom_factor(1.0);
+            }
+        });
+    }
+
+    /// Say the new text size when it changes, from the Display menu or the keyboard.
+    fn announce_text_size(&mut self, ctx: &egui::Context) {
+        let zoom = ctx.zoom_factor();
+        if (zoom - self.text_zoom).abs() > 0.001 {
+            self.text_zoom = zoom;
+            let msg = craft_i18n::fmt(
+                tl!("Text size {n}%"),
+                &[("n", &format!("{:.0}", zoom * 100.0))],
+            );
+            self.notify(msg, self.clock);
+        }
+    }
+
     fn top_bar(&mut self, root: &mut egui::Ui) {
         egui::Panel::top("top_bar")
             .exact_size(60.0)
             .frame(
                 Frame::new()
-                    .fill(theme::PANEL)
+                    .fill(theme::panel())
                     .inner_margin(Margin::symmetric(16, 0))
-                    .stroke(Stroke::new(1.0, theme::BORDER)),
+                    .stroke(Stroke::new(1.0, theme::border())),
             )
             .show(root, |ui| {
                 ui.horizontal_centered(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
                     let p = ui.painter();
-                    p.rect_filled(rect, 11.0, theme::ACCENT);
+                    p.rect_filled(rect, 11.0, theme::accent());
                     // A small DNA-ish mark: two crossed strands with rungs.
                     let a = rect.center() + Vec2::new(-8.0, -9.0);
                     let b = rect.center() + Vec2::new(-8.0, 9.0);
@@ -580,18 +644,18 @@ impl App {
                             egui::RichText::new("LabCanvas")
                                 .size(17.0)
                                 .strong()
-                                .color(theme::TEXT),
+                                .color(theme::text()),
                         );
                         ui.label(
                             egui::RichText::new(tl!("Open science illustrator"))
                                 .size(10.0)
-                                .color(theme::MUTED),
+                                .color(theme::muted()),
                         );
                     });
 
                     ui.add_space(10.0);
                     let (sep, _) = ui.allocate_exact_size(Vec2::new(1.0, 26.0), Sense::hover());
-                    ui.painter().rect_filled(sep, 0.0, theme::BORDER);
+                    ui.painter().rect_filled(sep, 0.0, theme::border());
                     ui.add_space(10.0);
 
                     ui.add(
@@ -605,9 +669,9 @@ impl App {
                     let new_canvas = egui::Button::new(
                         egui::RichText::new(tl!("+  New canvas"))
                             .size(12.0)
-                            .color(theme::ACCENT),
+                            .color(theme::accent()),
                     )
-                    .fill(theme::ACCENT_SOFT)
+                    .fill(theme::accent_soft())
                     .stroke(Stroke::NONE)
                     .corner_radius(8.0);
                     if ui
@@ -622,7 +686,7 @@ impl App {
                             egui::Button::new(
                                 egui::RichText::new(tl!("Templates"))
                                     .size(12.0)
-                                    .color(theme::SUBTLE),
+                                    .color(theme::subtle()),
                             )
                             .frame(false),
                         )
@@ -638,7 +702,7 @@ impl App {
                                 .size(13.0)
                                 .color(Color32::WHITE),
                         )
-                        .fill(theme::ACCENT)
+                        .fill(theme::accent())
                         .stroke(Stroke::NONE)
                         .corner_radius(9.0);
                         if ui.add(export).clicked() {
@@ -690,6 +754,7 @@ impl App {
                             self.open_projects();
                             self.modal = Some(ModalKind::Open);
                         }
+                        self.display_menu(ui);
                         if ui
                             .add(
                                 egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
@@ -709,9 +774,9 @@ impl App {
             .exact_size(30.0)
             .frame(
                 Frame::new()
-                    .fill(theme::SOFT)
+                    .fill(theme::soft())
                     .inner_margin(Margin::symmetric(14, 0))
-                    .stroke(Stroke::new(1.0, theme::BORDER_SOFT)),
+                    .stroke(Stroke::new(1.0, theme::border_soft())),
             )
             .show(root, |ui| {
                 ui.horizontal_centered(|ui| {
@@ -734,7 +799,7 @@ impl App {
                     } else {
                         self.tool.hint().to_string()
                     };
-                    ui.label(egui::RichText::new(hint).size(11.0).color(theme::SUBTLE));
+                    ui.label(egui::RichText::new(hint).size(11.0).color(theme::subtle()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
@@ -756,7 +821,7 @@ impl App {
                         ui.label(
                             egui::RichText::new(format!("{:.0}%", self.zoom * 100.0))
                                 .size(11.0)
-                                .color(theme::SUBTLE),
+                                .color(theme::subtle()),
                         );
                         if ui
                             .add(
@@ -775,7 +840,7 @@ impl App {
                                 self.doc.items.len()
                             ))
                             .size(11.0)
-                            .color(theme::MUTED),
+                            .color(theme::muted()),
                         );
                     });
                 });
@@ -890,12 +955,13 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.clock = self.now(&ctx);
         self.handle_shortcuts(&ctx);
+        self.announce_text_size(&ctx);
         self.top_bar(ui);
         self.status_bar(ui);
         panels::library_panel(self, ui);
         panels::inspector_panel(self, ui);
         egui::CentralPanel::no_frame()
-            .frame(Frame::new().fill(theme::CANVAS_BG).inner_margin(0))
+            .frame(Frame::new().fill(theme::canvas_bg()).inner_margin(0))
             .show(ui, |ui| {
                 self.canvas_ui(ui);
             });
@@ -987,6 +1053,48 @@ fn main() -> eframe::Result {
         });
     }
     result
+}
+
+#[cfg(test)]
+mod display_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    // From the keyboard alone, a person can switch to high contrast and make the text larger,
+    // and each change is said out loud.
+    #[test]
+    fn display_menu_and_keys_switch_contrast_and_text_size_and_say_so() {
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        harness.get_by_label(tl!("High contrast")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        let on = theme::high_contrast();
+        theme::set_high_contrast(&harness.ctx, false);
+        assert!(on, "the High contrast box did not switch the palette");
+        assert!(harness.query_by_label(tl!("High contrast on")).is_some());
+
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Plus);
+        harness.run();
+        let zoom = harness.ctx.zoom_factor();
+        assert!(zoom > 1.0, "Cmd/Ctrl + did not make the text larger");
+        let said = craft_i18n::fmt(
+            tl!("Text size {n}%"),
+            &[("n", &format!("{:.0}", zoom * 100.0))],
+        );
+        assert!(
+            harness.query_all_by_label(&said).count() > 0,
+            "the new text size was not announced"
+        );
+    }
 }
 
 #[cfg(test)]

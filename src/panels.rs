@@ -29,9 +29,9 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
         .resizable(false)
         .frame(
             Frame::new()
-                .fill(theme::PANEL)
+                .fill(theme::panel())
                 .inner_margin(Margin::symmetric(12, 10))
-                .stroke(Stroke::new(1.0, theme::BORDER)),
+                .stroke(Stroke::new(1.0, theme::border())),
         )
         .show(root, |ui| {
             ui.horizontal(|ui| {
@@ -39,7 +39,7 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
                     RichText::new(tl!("Library"))
                         .size(15.0)
                         .strong()
-                        .color(theme::TEXT),
+                        .color(theme::text()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
@@ -48,7 +48,7 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
                             &[("n", &app.icons.defs().len().to_string())],
                         ))
                         .size(10.0)
-                        .color(theme::MUTED),
+                        .color(theme::muted()),
                     );
                 });
             });
@@ -68,7 +68,7 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
                 ui.label(
                     RichText::new(tl!("3 open image libraries"))
                         .size(9.5)
-                        .color(theme::MUTED),
+                        .color(theme::muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
@@ -100,9 +100,9 @@ fn tabs(ui: &mut egui::Ui, app: &mut App) {
             let selected = app.tab == tab;
             theme::describe(ui, &resp, egui::Role::Tab, label, Some(selected));
             let fill = if selected {
-                theme::SOFT
+                theme::soft()
             } else if resp.hovered() {
-                theme::HOVER
+                theme::hover()
             } else {
                 Color32::TRANSPARENT
             };
@@ -111,7 +111,7 @@ fn tabs(ui: &mut egui::Ui, app: &mut App) {
                 ui.painter().rect_stroke(
                     r,
                     8.0,
-                    Stroke::new(1.0, theme::BORDER),
+                    Stroke::new(1.0, theme::border()),
                     StrokeKind::Inside,
                 );
             }
@@ -120,7 +120,11 @@ fn tabs(ui: &mut egui::Ui, app: &mut App) {
                 Align2::CENTER_CENTER,
                 label,
                 FontId::proportional(11.5),
-                if selected { theme::TEXT } else { theme::SUBTLE },
+                if selected {
+                    theme::text()
+                } else {
+                    theme::subtle()
+                },
             );
             if resp.clicked() {
                 app.tab = tab;
@@ -201,12 +205,12 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             ui.label(
                 RichText::new(tl!("No icons match that search"))
                     .size(12.0)
-                    .color(theme::SUBTLE),
+                    .color(theme::subtle()),
             );
             ui.label(
                 RichText::new(tl!("Try a broader word like “cell” or “DNA”"))
                     .size(10.5)
-                    .color(theme::MUTED),
+                    .color(theme::muted()),
             );
         });
         return;
@@ -244,7 +248,11 @@ fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDe
     ui.painter().rect_filled(
         rect,
         9.0,
-        if hovered { theme::SOFT } else { Color32::WHITE },
+        if hovered {
+            theme::soft()
+        } else {
+            Color32::WHITE
+        },
     );
     ui.painter().rect_stroke(
         rect,
@@ -252,9 +260,9 @@ fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDe
         Stroke::new(
             1.0,
             if hovered {
-                theme::ACCENT
+                theme::accent()
             } else {
-                theme::BORDER_SOFT
+                theme::border_soft()
             },
         ),
         StrokeKind::Inside,
@@ -277,7 +285,7 @@ fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDe
         ui.painter().circle_filled(
             Pos2::new(rect.right() - 8.0, rect.top() + 8.0),
             3.2,
-            theme::ACCENT,
+            theme::accent(),
         );
     }
     let label = truncate(def.title, if w < 72.0 { 11 } else { 14 });
@@ -286,7 +294,11 @@ fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDe
         Align2::CENTER_CENTER,
         label,
         FontId::proportional(9.0),
-        if hovered { theme::TEXT } else { theme::SUBTLE },
+        if hovered {
+            theme::text()
+        } else {
+            theme::subtle()
+        },
     );
     let resp = resp.on_hover_text(format!(
         "{}\n{} · {} · {}\n{}",
@@ -338,7 +350,7 @@ fn templates_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("Ready-made layouts you can restyle"))
             .size(10.5)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add_space(8.0);
     egui::ScrollArea::vertical()
@@ -378,9 +390,9 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
         Stroke::new(
             1.0,
             if hovered {
-                theme::ACCENT
+                theme::accent()
             } else {
-                theme::BORDER
+                theme::border()
             },
         ),
         StrokeKind::Inside,
@@ -390,7 +402,7 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
     p.rect_stroke(
         thumb,
         7.0,
-        Stroke::new(1.0, theme::BORDER_SOFT),
+        Stroke::new(1.0, theme::border_soft()),
         StrokeKind::Inside,
     );
     draw_template_thumb(p, thumb, index);
@@ -399,7 +411,7 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
         Align2::LEFT_TOP,
         name,
         FontId::proportional(12.0),
-        theme::TEXT,
+        theme::text(),
     );
     let clipped = Rect::from_min_max(
         Pos2::new(thumb.right() + 10.0, rect.top() + 38.0),
@@ -412,7 +424,7 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
             Align2::LEFT_TOP,
             line,
             FontId::proportional(9.5),
-            theme::SUBTLE,
+            theme::subtle(),
         );
     }
     p.text(
@@ -420,15 +432,19 @@ fn template_card(ui: &mut egui::Ui, index: usize, name: &str, desc: &str) -> boo
         Align2::LEFT_TOP,
         tl!("Use template →"),
         FontId::proportional(9.5),
-        if hovered { theme::ACCENT } else { theme::MUTED },
+        if hovered {
+            theme::accent()
+        } else {
+            theme::muted()
+        },
     );
     resp.clicked()
 }
 
 fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
-    let accent = theme::ACCENT;
-    let navy = theme::TEXT;
-    let soft = theme::ACCENT_SOFT;
+    let accent = theme::accent();
+    let navy = theme::text();
+    let soft = theme::accent_soft();
     let x = r.left();
     let y = r.top();
     p.rect_filled(
@@ -450,7 +466,7 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
                 p.rect_stroke(
                     Rect::from_min_size(Pos2::new(cx, y + 24.0), Vec2::new(cw, 30.0)),
                     3.0,
-                    Stroke::new(1.0, theme::BORDER),
+                    Stroke::new(1.0, theme::border()),
                     StrokeKind::Inside,
                 );
                 p.circle_filled(Pos2::new(cx + cw * 0.5, y + 37.0), 7.0, soft);
@@ -458,12 +474,12 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
                 p.rect_filled(
                     Rect::from_min_size(Pos2::new(cx + 2.0, y + 60.0), Vec2::new(cw - 4.0, 2.0)),
                     1.0,
-                    theme::BORDER,
+                    theme::border(),
                 );
                 p.rect_filled(
                     Rect::from_min_size(Pos2::new(cx + 5.0, y + 65.0), Vec2::new(cw - 10.0, 2.0)),
                     1.0,
-                    theme::BORDER_SOFT,
+                    theme::border_soft(),
                 );
             }
         }
@@ -475,7 +491,7 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
                 p.rect_filled(
                     Rect::from_min_size(Pos2::new(cx, y + 58.0), Vec2::new(10.0, 2.0)),
                     1.0,
-                    theme::BORDER,
+                    theme::border(),
                 );
             }
             p.rect_filled(
@@ -484,14 +500,14 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
                     Vec2::new(r.width() - 16.0, 2.0),
                 ),
                 1.0,
-                theme::BORDER_SOFT,
+                theme::border_soft(),
             );
         }
         3 => {
             for i in 0..3 {
                 let cx = x + 8.0 + i as f32 * 21.0;
                 let col = if i == 2 {
-                    theme::PINK.gamma_multiply(0.8)
+                    theme::pink().gamma_multiply(0.8)
                 } else {
                     soft
                 };
@@ -499,7 +515,7 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
                 p.circle_stroke(
                     Pos2::new(cx + 8.0, y + 40.0),
                     8.0,
-                    Stroke::new(1.2, if i == 2 { theme::PINK } else { accent }),
+                    Stroke::new(1.2, if i == 2 { theme::pink() } else { accent }),
                 );
                 if i < 2 {
                     p.line_segment(
@@ -521,14 +537,14 @@ fn draw_template_thumb(p: &egui::Painter, r: Rect, index: usize) {
             p.circle_stroke(
                 Pos2::new(r.center().x, y + 44.0),
                 14.0,
-                Stroke::new(1.3, theme::BORDER),
+                Stroke::new(1.3, theme::border()),
             );
             p.line_segment(
                 [
                     Pos2::new(r.center().x - 8.0, y + 44.0),
                     Pos2::new(r.center().x + 8.0, y + 44.0),
                 ],
-                Stroke::new(1.3, theme::BORDER),
+                Stroke::new(1.3, theme::border()),
             );
         }
     }
@@ -538,7 +554,7 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
     ui.label(
         RichText::new(tl!("Top of the stack first · click to select"))
             .size(10.0)
-            .color(theme::MUTED),
+            .color(theme::muted()),
     );
     ui.add_space(4.0);
     let items: Vec<(u64, &'static str, String)> = app
@@ -562,7 +578,7 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                         "No objects yet — add an icon or start from a template."
                     ))
                     .size(11.0)
-                    .color(theme::SUBTLE),
+                    .color(theme::subtle()),
                 );
                 return;
             }
@@ -572,9 +588,9 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                 let selected = app.sel == Some(id);
                 theme::describe(ui, &resp, egui::Role::ListItem, &label, Some(selected));
                 if selected {
-                    ui.painter().rect_filled(rect, 7.0, theme::ACCENT_SOFT);
+                    ui.painter().rect_filled(rect, 7.0, theme::accent_soft());
                 } else if resp.hovered() {
-                    ui.painter().rect_filled(rect, 7.0, theme::HOVER);
+                    ui.painter().rect_filled(rect, 7.0, theme::hover());
                 }
                 ui.painter().text(
                     Pos2::new(rect.left() + 14.0, rect.center().y),
@@ -582,9 +598,9 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                     glyph,
                     FontId::proportional(8.5),
                     if selected {
-                        theme::ACCENT
+                        theme::accent()
                     } else {
-                        theme::SUBTLE
+                        theme::subtle()
                     },
                 );
                 let clip = ui.painter().with_clip_rect(Rect::from_min_max(
@@ -596,7 +612,7 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                     Align2::LEFT_CENTER,
                     label,
                     FontId::proportional(11.0),
-                    theme::TEXT,
+                    theme::text(),
                 );
                 ui.painter().text(
                     Pos2::new(rect.right() - 10.0, rect.center().y),
@@ -606,7 +622,7 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                         app.doc.find(id).map_or(1.0, |i| i.opacity) * 100.0
                     ),
                     FontId::proportional(8.5),
-                    theme::MUTED,
+                    theme::muted(),
                 );
                 if resp.clicked() {
                     app.sel = Some(id);
@@ -658,9 +674,9 @@ pub fn inspector_panel(app: &mut App, root: &mut egui::Ui) {
         .resizable(false)
         .frame(
             Frame::new()
-                .fill(theme::PANEL)
+                .fill(theme::panel())
                 .inner_margin(Margin::symmetric(14, 12))
-                .stroke(Stroke::new(1.0, theme::BORDER)),
+                .stroke(Stroke::new(1.0, theme::border())),
         )
         .show(root, |ui| {
             ui.horizontal(|ui| {
@@ -668,7 +684,7 @@ pub fn inspector_panel(app: &mut App, root: &mut egui::Ui) {
                     RichText::new(tl!("Inspector"))
                         .size(15.0)
                         .strong()
-                        .color(theme::TEXT),
+                        .color(theme::text()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if app.sel.is_some()
@@ -699,7 +715,7 @@ fn section(ui: &mut egui::Ui, title: &str) {
         RichText::new(title.to_uppercase())
             .size(9.0)
             .strong()
-            .color(theme::MUTED),
+            .color(theme::muted()),
     );
     ui.add_space(2.0);
 }
@@ -710,12 +726,12 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         RichText::new(tl!("Canvas"))
             .size(13.0)
             .strong()
-            .color(theme::TEXT),
+            .color(theme::text()),
     );
     ui.label(
         RichText::new(tl!("Nothing selected. Pick an object to edit its style."))
             .size(10.5)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
 
     section(ui, tl!("Figure"));
@@ -741,7 +757,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("Page size"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.horizontal_wrapped(|ui| {
         for (w, h, label) in [
@@ -854,7 +870,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("LabCanvas is a free, open illustrator for life-science figures. Icons come from open libraries (Bioicons CC0, Reactome and DBCLS CC BY 4.0). See Image credits."))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add_space(4.0);
     ui.horizontal(|ui| {
@@ -889,7 +905,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             Align2::CENTER_CENTER,
             kind_glyph(&item),
             FontId::proportional(8.5),
-            theme::ACCENT,
+            theme::accent(),
         );
         ui.add_space(18.0);
         ui.vertical(|ui| {
@@ -897,7 +913,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 RichText::new(item.type_name())
                     .size(13.0)
                     .strong()
-                    .color(theme::TEXT),
+                    .color(theme::text()),
             );
             let sub = match &item.kind {
                 ItemKind::Icon { icon } => app
@@ -914,7 +930,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 ItemKind::Shape { shape, .. } => shape.label().to_string(),
                 ItemKind::Arrow { .. } => tl!("Connector").to_string(),
             };
-            ui.label(RichText::new(sub).size(9.0).color(theme::MUTED));
+            ui.label(RichText::new(sub).size(9.0).color(theme::muted()));
         });
     });
 
@@ -923,7 +939,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         .num_columns(2)
         .spacing(Vec2::new(6.0, 5.0))
         .show(ui, |ui| {
-            ui.label(RichText::new(tl!("X")).size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("X")).size(10.0).color(theme::subtle()));
             let mut v = item.cx;
             if ui
                 .add(egui::DragValue::new(&mut v).speed(1.0).suffix(" px"))
@@ -939,7 +955,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 );
             }
             ui.end_row();
-            ui.label(RichText::new(tl!("Y")).size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("Y")).size(10.0).color(theme::subtle()));
             let mut v = item.cy;
             if ui
                 .add(egui::DragValue::new(&mut v).speed(1.0).suffix(" px"))
@@ -955,7 +971,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 );
             }
             ui.end_row();
-            ui.label(RichText::new(tl!("W")).size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("W")).size(10.0).color(theme::subtle()));
             let mut v = item.w;
             if ui
                 .add(
@@ -976,7 +992,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 );
             }
             ui.end_row();
-            ui.label(RichText::new(tl!("H")).size(10.0).color(theme::SUBTLE));
+            ui.label(RichText::new(tl!("H")).size(10.0).color(theme::subtle()));
             let mut v = item.h;
             if ui
                 .add(
@@ -1002,7 +1018,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
     if !item.is_text() {
         ui.add_space(3.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tl!("Angle")).size(10.0).color(theme::SUBTLE));
+            ui.label(
+                RichText::new(tl!("Angle"))
+                    .size(10.0)
+                    .color(theme::subtle()),
+            );
             let mut v = item.rot;
             if ui
                 .add(
@@ -1040,7 +1060,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         ui.label(
             RichText::new(tl!("Text stays upright for legibility."))
                 .size(9.0)
-                .color(theme::MUTED),
+                .color(theme::muted()),
         );
     }
 
@@ -1049,7 +1069,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         let label = ui.label(
             RichText::new(tl!("Opacity"))
                 .size(10.0)
-                .color(theme::SUBTLE),
+                .color(theme::subtle()),
         );
         let mut v = item.opacity;
         if ui
@@ -1073,7 +1093,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         ui.label(
             RichText::new(format!("{:.0}%", v * 100.0))
                 .size(9.5)
-                .color(theme::SUBTLE),
+                .color(theme::subtle()),
         );
     });
 
@@ -1107,7 +1127,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             }
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tl!("Size")).size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Size")).size(10.0).color(theme::subtle()));
                 let mut s = *size;
                 if ui
                     .add(
@@ -1169,7 +1189,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         } => {
             section(ui, tl!("Shape"));
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tl!("Fill")).size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!("Fill")).size(10.0).color(theme::subtle()));
                 let mut c = *fill;
                 if color_row(ui, &mut c) {
                     app.change_prop("fill", now);
@@ -1200,7 +1220,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
                 if let Some(sc) = stroke {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(tl!("Line")).size(10.0).color(theme::SUBTLE));
+                        ui.label(RichText::new(tl!("Line")).size(10.0).color(theme::subtle()));
                         let mut c = *sc;
                         if color_row(ui, &mut c) {
                             app.change_prop("stroke_color", now);
@@ -1235,8 +1255,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
                 if *shape == ShapeKind::Rect {
                     ui.horizontal(|ui| {
-                        let label =
-                            ui.label(RichText::new(tl!("Corner")).size(10.0).color(theme::SUBTLE));
+                        let label = ui.label(
+                            RichText::new(tl!("Corner"))
+                                .size(10.0)
+                                .color(theme::subtle()),
+                        );
                         let mut r = *radius;
                         if ui
                             .add(egui::Slider::new(&mut r, 0.0..=90.0).show_value(true))
@@ -1288,7 +1311,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
         } => {
             section(ui, tl!("Connector"));
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tl!("Colour")).size(10.0).color(theme::SUBTLE));
+                ui.label(
+                    RichText::new(tl!("Colour"))
+                        .size(10.0)
+                        .color(theme::subtle()),
+                );
                 let mut c = *color;
                 if color_row(ui, &mut c) {
                     app.change_prop("arrow_color", now);
@@ -1302,7 +1329,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             });
             ui.horizontal(|ui| {
-                let label = ui.label(RichText::new(tl!("Weight")).size(10.0).color(theme::SUBTLE));
+                let label = ui.label(
+                    RichText::new(tl!("Weight"))
+                        .size(10.0)
+                        .color(theme::subtle()),
+                );
                 let mut w = *width;
                 if ui
                     .add(egui::Slider::new(&mut w, 1.0..=14.0).show_value(true))
@@ -1357,7 +1388,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             });
             ui.horizontal(|ui| {
-                let label = ui.label(RichText::new(tl!("Bow")).size(10.0).color(theme::SUBTLE));
+                let label = ui.label(RichText::new(tl!("Bow")).size(10.0).color(theme::subtle()));
                 let mut c = *curve;
                 if ui
                     .add(egui::Slider::new(&mut c, -0.6..=0.6).show_value(false))
@@ -1402,21 +1433,26 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 .map(|d| d.source.to_string())
                 .unwrap_or_else(|| tl!("open library").into());
             Frame::new()
-                .fill(theme::SOFT)
+                .fill(theme::soft())
                 .corner_radius(9.0)
                 .inner_margin(Margin::symmetric(10, 8))
                 .show(ui, |ui| {
-                    ui.label(RichText::new(title).size(11.0).strong().color(theme::TEXT));
+                    ui.label(
+                        RichText::new(title)
+                            .size(11.0)
+                            .strong()
+                            .color(theme::text()),
+                    );
                     ui.label(
                         RichText::new(format!("{author} · {license} · {source}"))
                             .size(9.0)
-                            .color(theme::MUTED),
+                            .color(theme::muted()),
                     );
                     if info.is_some_and(|d| d.is_new) {
                         ui.label(
                             RichText::new(tl!("New in this version"))
                                 .size(8.5)
-                                .color(theme::ACCENT),
+                                .color(theme::accent()),
                         );
                     }
                 });
@@ -1486,7 +1522,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
     let delete = egui::Button::new(
         RichText::new(tl!("Delete object"))
             .size(10.5)
-            .color(theme::PINK),
+            .color(theme::pink()),
     );
     if ui.add(delete).clicked() {
         app.delete_selected();
@@ -1517,10 +1553,10 @@ fn color_row(ui: &mut egui::Ui, color: &mut [u8; 3]) -> bool {
                 .circle_filled(r.center(), 7.0, theme::rgb(*swatch));
             if *swatch == *color {
                 ui.painter()
-                    .circle_stroke(r.center(), 7.8, Stroke::new(1.6, theme::ACCENT));
+                    .circle_stroke(r.center(), 7.8, Stroke::new(1.6, theme::accent()));
             } else if resp.hovered() {
                 ui.painter()
-                    .circle_stroke(r.center(), 7.6, Stroke::new(1.0, theme::BORDER));
+                    .circle_stroke(r.center(), 7.6, Stroke::new(1.0, theme::border()));
             }
             if resp.clicked() {
                 *color = *swatch;

@@ -275,7 +275,7 @@ impl App {
                     ui.painter().with_clip_rect(rect).rect_stroke(
                         frame.expand(6.0),
                         egui::CornerRadius::same(6),
-                        Stroke::new(2.0, theme::ACCENT),
+                        Stroke::new(2.0, theme::accent()),
                         StrokeKind::Outside,
                     );
                 }
@@ -339,9 +339,9 @@ impl App {
 
         let shown = area.show(ctx, |ui| {
             egui::Frame::new()
-                .fill(theme::PANEL)
+                .fill(theme::panel())
                 .corner_radius(10.0)
-                .stroke(Stroke::new(1.0, theme::ACCENT))
+                .stroke(Stroke::new(1.0, theme::accent()))
                 .shadow(egui::epaint::Shadow {
                     offset: [0, 6],
                     blur: 20,
@@ -368,7 +368,7 @@ impl App {
                             "Enter for a new line · Esc or click away to finish"
                         ))
                         .size(9.5)
-                        .color(theme::MUTED),
+                        .color(theme::muted()),
                     );
                 })
         });
@@ -924,7 +924,7 @@ impl App {
         painter.rect_stroke(
             art,
             6.0,
-            Stroke::new(1.0, Color32::from_rgb(215, 222, 234)),
+            Stroke::new(1.0, theme::edge()),
             StrokeKind::Inside,
         );
 
@@ -951,13 +951,13 @@ impl App {
         if self.doc.items.is_empty() {
             let c = art.center();
             let icon_c = c - Vec2::new(0.0, 30.0);
-            painter.circle_filled(icon_c, 23.0, theme::ACCENT_SOFT);
+            painter.circle_filled(icon_c, 23.0, theme::accent_soft());
             painter.circle_stroke(
                 icon_c,
                 23.0,
                 Stroke::new(1.0, Color32::from_rgb(199, 216, 250)),
             );
-            let plus = Stroke::new(2.0, theme::ACCENT);
+            let plus = Stroke::new(2.0, theme::accent());
             painter.line_segment(
                 [icon_c + Vec2::new(-8.0, 0.0), icon_c + Vec2::new(8.0, 0.0)],
                 plus,
@@ -971,14 +971,14 @@ impl App {
                 Align2::CENTER_TOP,
                 tl!("Blank canvas"),
                 FontId::proportional(16.0),
-                theme::SUBTLE,
+                theme::subtle(),
             );
             painter.text(
                 c + Vec2::new(0.0, 25.0),
                 Align2::CENTER_TOP,
                 tl!("Click an icon in the library, or press T to add a label"),
                 FontId::proportional(11.0),
-                theme::SUBTLE,
+                theme::subtle(),
             );
         }
 
@@ -1201,10 +1201,10 @@ impl App {
                     let (wx, wy) = item.local_to_world(x, y);
                     pts.push(place(wx, wy));
                 }
-                clip.add(Shape::closed_line(pts, Stroke::new(1.4, theme::ACCENT)));
+                clip.add(Shape::closed_line(pts, Stroke::new(1.4, theme::accent())));
 
                 if self.editing_text != Some(id) {
-                    let accent = theme::ACCENT;
+                    let accent = theme::accent();
                     if item.is_arrow() {
                         for local in [(-hw, 0.0), (hw, 0.0)] {
                             let (wx, wy) = item.local_to_world(local.0, local.1);
@@ -1252,9 +1252,9 @@ impl App {
             .fixed_pos(rect.min)
             .show(ctx, |ui| {
                 egui::Frame::new()
-                    .fill(theme::PANEL)
+                    .fill(theme::panel())
                     .corner_radius(14.0)
-                    .stroke(Stroke::new(1.0, theme::BORDER))
+                    .stroke(Stroke::new(1.0, theme::border()))
                     .shadow(egui::epaint::Shadow {
                         offset: [0, 6],
                         blur: 20,
@@ -1287,9 +1287,9 @@ impl App {
                                 Some(selected),
                             );
                             if selected {
-                                ui.painter().rect_filled(r, 9.0, theme::ACCENT);
+                                ui.painter().rect_filled(r, 9.0, theme::accent());
                             } else if resp.hovered() {
-                                ui.painter().rect_filled(r, 9.0, theme::HOVER);
+                                ui.painter().rect_filled(r, 9.0, theme::hover());
                             }
                             paint_tool_icon(
                                 ui.painter(),
@@ -1298,7 +1298,7 @@ impl App {
                                 if selected {
                                     Color32::WHITE
                                 } else {
-                                    theme::TEXT
+                                    theme::text()
                                 },
                             );
                             if resp.clicked() {
@@ -1309,7 +1309,7 @@ impl App {
                         ui.add_space(4.0);
                         let (line, _) =
                             ui.allocate_exact_size(Vec2::new(34.0, 1.0), Sense::hover());
-                        ui.painter().rect_filled(line, 0.0, theme::BORDER);
+                        ui.painter().rect_filled(line, 0.0, theme::border());
                         ui.add_space(4.0);
                         for (kind, label, active) in [
                             (ToggleIcon::Grid, "Show grid", self.doc.grid),
@@ -1325,15 +1325,19 @@ impl App {
                                 Some(active),
                             );
                             if active {
-                                ui.painter().rect_filled(r, 9.0, theme::ACCENT_SOFT);
+                                ui.painter().rect_filled(r, 9.0, theme::accent_soft());
                             } else if resp.hovered() {
-                                ui.painter().rect_filled(r, 9.0, theme::HOVER);
+                                ui.painter().rect_filled(r, 9.0, theme::hover());
                             }
                             paint_toggle_icon(
                                 ui.painter(),
                                 r,
                                 kind,
-                                if active { theme::ACCENT } else { theme::SUBTLE },
+                                if active {
+                                    theme::accent()
+                                } else {
+                                    theme::subtle()
+                                },
                             );
                             if resp.clicked() {
                                 let _ = match kind {
