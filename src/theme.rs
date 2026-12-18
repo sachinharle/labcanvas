@@ -18,6 +18,16 @@ pub struct Palette {
     pub soft: Color32,
     pub hover: Color32,
     pub pink: Color32,
+    /// The artboard's outline.
+    pub edge: Color32,
+    /// Text fields and other sunken areas.
+    pub field: Color32,
+    /// A button at rest.
+    pub control: Color32,
+    /// A button's outline under the pointer.
+    pub control_edge: Color32,
+    /// Outline width of buttons and fields.
+    pub stroke: f32,
 }
 
 pub const LIGHT: Palette = Palette {
@@ -33,10 +43,53 @@ pub const LIGHT: Palette = Palette {
     soft: Color32::from_rgb(246, 248, 252),
     hover: Color32::from_rgb(239, 243, 251),
     pink: Color32::from_rgb(200, 30, 110),
+    edge: Color32::from_rgb(215, 222, 234),
+    field: Color32::from_rgb(252, 253, 255),
+    control: Color32::from_rgb(243, 246, 251),
+    control_edge: Color32::from_rgb(198, 212, 240),
+    stroke: 1.0,
 };
 
+/// For people who need stronger contrast: text reaches 7:1 and outlines 3:1 on every surface.
+pub const HIGH_CONTRAST: Palette = Palette {
+    accent: Color32::from_rgb(0, 51, 160),
+    accent_soft: Color32::from_rgb(222, 232, 255),
+    text: Color32::from_rgb(0, 0, 0),
+    subtle: Color32::from_rgb(28, 28, 28),
+    muted: Color32::from_rgb(40, 40, 40),
+    border: Color32::from_rgb(70, 70, 70),
+    border_soft: Color32::from_rgb(100, 100, 100),
+    panel: Color32::from_rgb(255, 255, 255),
+    canvas_bg: Color32::from_rgb(232, 232, 232),
+    soft: Color32::from_rgb(244, 244, 244),
+    hover: Color32::from_rgb(222, 232, 255),
+    pink: Color32::from_rgb(150, 0, 75),
+    edge: Color32::from_rgb(0, 0, 0),
+    field: Color32::from_rgb(255, 255, 255),
+    control: Color32::from_rgb(244, 244, 244),
+    control_edge: Color32::from_rgb(0, 0, 0),
+    stroke: 1.5,
+};
+
+static HIGH_CONTRAST_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the high-contrast palette is in use.
+pub fn high_contrast() -> bool {
+    HIGH_CONTRAST_ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Switch the high-contrast palette on or off and restyle the interface.
+pub fn set_high_contrast(ctx: &egui::Context, on: bool) {
+    HIGH_CONTRAST_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+    apply_style(ctx);
+}
+
 fn palette() -> &'static Palette {
-    &LIGHT
+    if high_contrast() {
+        &HIGH_CONTRAST
+    } else {
+        &LIGHT
+    }
 }
 
 pub fn accent() -> Color32 {
@@ -74,6 +127,18 @@ pub fn hover() -> Color32 {
 }
 pub fn pink() -> Color32 {
     palette().pink
+}
+pub fn edge() -> Color32 {
+    palette().edge
+}
+pub fn field() -> Color32 {
+    palette().field
+}
+pub fn control() -> Color32 {
+    palette().control
+}
+pub fn control_edge() -> Color32 {
+    palette().control_edge
 }
 
 /// A font from the optional craft-fonts build input (see `build.rs`).
@@ -127,7 +192,12 @@ pub fn install(ctx: &egui::Context) {
             .insert(0, "inter".to_owned());
     }
     ctx.set_fonts(fonts);
+    apply_style(ctx);
+}
 
+/// Style egui's own widgets from the current palette.
+fn apply_style(ctx: &egui::Context) {
+    let p = palette();
     let mut style = (*ctx.style_of(egui::Theme::Light)).clone();
     style.text_styles.insert(
         TextStyle::Heading,
@@ -161,39 +231,39 @@ pub fn install(ctx: &egui::Context) {
     v.panel_fill = panel();
     v.window_fill = panel();
     v.faint_bg_color = soft();
-    v.extreme_bg_color = Color32::from_rgb(252, 253, 255);
+    v.extreme_bg_color = field();
     v.selection.bg_fill = accent().gamma_multiply(0.22);
-    v.selection.stroke = Stroke::new(1.0, accent());
+    v.selection.stroke = Stroke::new(p.stroke, accent());
     v.hyperlink_color = accent();
     v.window_corner_radius = CornerRadius::same(14);
     v.menu_corner_radius = CornerRadius::same(10);
     v.widgets.noninteractive.bg_fill = panel();
     v.widgets.noninteractive.weak_bg_fill = soft();
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, border());
+    v.widgets.noninteractive.bg_stroke = Stroke::new(p.stroke, border());
     v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, text());
     v.widgets.noninteractive.corner_radius = CornerRadius::same(8);
 
-    v.widgets.inactive.bg_fill = Color32::from_rgb(243, 246, 251);
-    v.widgets.inactive.weak_bg_fill = Color32::from_rgb(243, 246, 251);
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0, border());
+    v.widgets.inactive.bg_fill = control();
+    v.widgets.inactive.weak_bg_fill = control();
+    v.widgets.inactive.bg_stroke = Stroke::new(p.stroke, border());
     v.widgets.inactive.fg_stroke = Stroke::new(1.0, text());
     v.widgets.inactive.corner_radius = CornerRadius::same(8);
 
     v.widgets.hovered.bg_fill = hover();
     v.widgets.hovered.weak_bg_fill = hover();
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0, Color32::from_rgb(198, 212, 240));
+    v.widgets.hovered.bg_stroke = Stroke::new(p.stroke, control_edge());
     v.widgets.hovered.fg_stroke = Stroke::new(1.0, text());
     v.widgets.hovered.corner_radius = CornerRadius::same(8);
 
     v.widgets.active.bg_fill = accent_soft();
     v.widgets.active.weak_bg_fill = accent_soft();
-    v.widgets.active.bg_stroke = Stroke::new(1.0, accent());
+    v.widgets.active.bg_stroke = Stroke::new(p.stroke, accent());
     v.widgets.active.fg_stroke = Stroke::new(1.0, text());
     v.widgets.active.corner_radius = CornerRadius::same(8);
 
     v.widgets.open.bg_fill = hover();
     v.widgets.open.weak_bg_fill = hover();
-    v.widgets.open.bg_stroke = Stroke::new(1.0, border());
+    v.widgets.open.bg_stroke = Stroke::new(p.stroke, border());
     v.widgets.open.corner_radius = CornerRadius::same(8);
 
     v.window_shadow = egui::epaint::Shadow {
@@ -306,6 +376,30 @@ mod tests {
     #[test]
     fn text_colours_reach_4_5_to_1_on_every_surface() {
         check_text_contrast(&LIGHT, 4.5);
+    }
+
+    // High contrast: text 7:1, and every outline 3:1 against what it sits on, so the edges of
+    // controls, panels and the artboard can be seen.
+    #[test]
+    fn high_contrast_text_reaches_7_to_1_and_outlines_3_to_1() {
+        let p = &HIGH_CONTRAST;
+        check_text_contrast(p, 7.0);
+        for (edge_name, edge) in [
+            ("border", p.border),
+            ("border_soft", p.border_soft),
+            ("edge", p.edge),
+            ("control_edge", p.control_edge),
+        ] {
+            for (bg_name, bg) in [
+                ("panel", p.panel),
+                ("soft", p.soft),
+                ("canvas_bg", p.canvas_bg),
+                ("control", p.control),
+            ] {
+                let c = contrast(edge, bg);
+                assert!(c >= 3.0, "{edge_name} on {bg_name} is {c:.2}:1");
+            }
+        }
     }
 
     // A hand-drawn control is reached by Tab, says what it is, and Space works it.

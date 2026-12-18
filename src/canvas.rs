@@ -808,7 +808,7 @@ impl App {
         painter.rect_stroke(
             art,
             6.0,
-            Stroke::new(1.0, Color32::from_rgb(215, 222, 234)),
+            Stroke::new(1.0, theme::edge()),
             StrokeKind::Inside,
         );
 

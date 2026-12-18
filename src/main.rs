@@ -206,6 +206,8 @@ pub struct App {
     pub shot: Option<ShotState>,
     pub dirty: bool,
     pub show_toolbar_tip: bool,
+    /// The text size last announced, as egui's zoom factor.
+    pub text_zoom: f32,
 }
 
 impl App {
@@ -263,6 +265,7 @@ impl App {
             }),
             dirty: false,
             show_toolbar_tip: true,
+            text_zoom: 1.0,
         }
     }
 
@@ -475,6 +478,67 @@ impl App {
         }
     }
 
+    /// High contrast and text size (house rule 21). Text size is egui's zoom, which also follows
+    /// Cmd/Ctrl with + and -; `announce_text_size` reads any change out.
+    fn display_menu(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        ui.menu_button(egui::RichText::new(tl!("Display")).size(12.5), |ui| {
+            let mut hc = theme::high_contrast();
+            if ui.checkbox(&mut hc, tl!("High contrast")).changed() {
+                theme::set_high_contrast(&ctx, hc);
+                let msg = if hc {
+                    tl!("High contrast on")
+                } else {
+                    tl!("High contrast off")
+                };
+                self.notify(msg, self.clock);
+            }
+            ui.separator();
+            ui.label(craft_i18n::fmt(
+                tl!("Text size {n}%"),
+                &[("n", &format!("{:.0}", ctx.zoom_factor() * 100.0))],
+            ));
+            let shortcut = |s: &egui::KeyboardShortcut| ctx.format_shortcut(s);
+            use egui::gui_zoom::kb_shortcuts as keys;
+            if ui
+                .add(egui::Button::new(tl!("Larger text")).shortcut_text(shortcut(&keys::ZOOM_IN)))
+                .clicked()
+            {
+                egui::gui_zoom::zoom_in(&ctx);
+            }
+            if ui
+                .add(
+                    egui::Button::new(tl!("Smaller text")).shortcut_text(shortcut(&keys::ZOOM_OUT)),
+                )
+                .clicked()
+            {
+                egui::gui_zoom::zoom_out(&ctx);
+            }
+            if ui
+                .add(
+                    egui::Button::new(tl!("Reset text size"))
+                        .shortcut_text(shortcut(&keys::ZOOM_RESET)),
+                )
+                .clicked()
+            {
+                ctx.set_zoom_factor(1.0);
+            }
+        });
+    }
+
+    /// Say the new text size when it changes, from the Display menu or the keyboard.
+    fn announce_text_size(&mut self, ctx: &egui::Context) {
+        let zoom = ctx.zoom_factor();
+        if (zoom - self.text_zoom).abs() > 0.001 {
+            self.text_zoom = zoom;
+            let msg = craft_i18n::fmt(
+                tl!("Text size {n}%"),
+                &[("n", &format!("{:.0}", zoom * 100.0))],
+            );
+            self.notify(msg, self.clock);
+        }
+    }
+
     fn top_bar(&mut self, root: &mut egui::Ui) {
         egui::Panel::top("top_bar")
             .exact_size(60.0)
@@ -625,6 +689,7 @@ impl App {
                             self.open_projects();
                             self.modal = Some(ModalKind::Open);
                         }
+                        self.display_menu(ui);
                         if ui
                             .add(
                                 egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
@@ -812,6 +877,7 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.clock = self.now(&ctx);
         self.handle_shortcuts(&ctx);
+        self.announce_text_size(&ctx);
         self.top_bar(ui);
         self.status_bar(ui);
         panels::library_panel(self, ui);
@@ -824,6 +890,48 @@ impl eframe::App for App {
         dialogs::show(self, &ctx);
         self.toast_ui(&ctx);
         self.shot_ui(&ctx);
+    }
+}
+
+#[cfg(test)]
+mod display_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    // From the keyboard alone, a person can switch to high contrast and make the text larger,
+    // and each change is said out loud.
+    #[test]
+    fn display_menu_and_keys_switch_contrast_and_text_size_and_say_so() {
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        harness.get_by_label(tl!("High contrast")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        let on = theme::high_contrast();
+        theme::set_high_contrast(&harness.ctx, false);
+        assert!(on, "the High contrast box did not switch the palette");
+        assert!(harness.query_by_label(tl!("High contrast on")).is_some());
+
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Plus);
+        harness.run();
+        let zoom = harness.ctx.zoom_factor();
+        assert!(zoom > 1.0, "Cmd/Ctrl + did not make the text larger");
+        let said = craft_i18n::fmt(
+            tl!("Text size {n}%"),
+            &[("n", &format!("{:.0}", zoom * 100.0))],
+        );
+        assert!(
+            harness.query_all_by_label(&said).count() > 0,
+            "the new text size was not announced"
+        );
     }
 }
 
