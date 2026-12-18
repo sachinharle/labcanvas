@@ -547,22 +547,7 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
         .iter()
         .rev()
         .map(|item| {
-            let label = match &item.kind {
-                ItemKind::Icon { icon } => app
-                    .icons
-                    .find(icon)
-                    .map(|d| tl!(d.title).to_string())
-                    .unwrap_or_else(|| icon.clone()),
-                ItemKind::Text { text, .. } => {
-                    let line = text.lines().next().unwrap_or("").trim().to_string();
-                    if line.is_empty() {
-                        tl!("Empty text").to_string()
-                    } else {
-                        line
-                    }
-                }
-                _ => item.type_name().to_string(),
-            };
+            let label = item_label(app, item);
             (item.id, kind_glyph(item), label)
         })
         .collect();
@@ -629,6 +614,27 @@ fn layers_tab(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
         });
+}
+
+/// The name an item goes by in the layer list and on the canvas's accessibility tree: an icon's
+/// title, a text's first line, or the kind of shape.
+pub fn item_label(app: &App, item: &model::Item) -> String {
+    match &item.kind {
+        ItemKind::Icon { icon } => app
+            .icons
+            .find(icon)
+            .map(|d| tl!(d.title).to_string())
+            .unwrap_or_else(|| icon.clone()),
+        ItemKind::Text { text, .. } => {
+            let line = text.lines().next().unwrap_or("").trim().to_string();
+            if line.is_empty() {
+                tl!("Empty text").to_string()
+            } else {
+                line
+            }
+        }
+        _ => item.type_name().to_string(),
+    }
 }
 
 fn kind_glyph(item: &model::Item) -> &'static str {
@@ -1040,7 +1046,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
 
     ui.add_space(3.0);
     ui.horizontal(|ui| {
-        ui.label(
+        let label = ui.label(
             RichText::new(tl!("Opacity"))
                 .size(10.0)
                 .color(theme::SUBTLE),
@@ -1052,6 +1058,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     .show_value(false)
                     .custom_formatter(|n, _| format!("{:.0}%", n * 100.0)),
             )
+            .labelled_by(label.id)
             .changed()
         {
             app.change_prop("opacity", now);
@@ -1086,6 +1093,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         .desired_rows(2)
                         .font(FontId::proportional(12.0)),
                 )
+                .accessible_name(tl!("Text"))
                 .changed()
             {
                 app.change_prop("text", now);
@@ -1227,10 +1235,12 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
                 if *shape == ShapeKind::Rect {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(tl!("Corner")).size(10.0).color(theme::SUBTLE));
+                        let label =
+                            ui.label(RichText::new(tl!("Corner")).size(10.0).color(theme::SUBTLE));
                         let mut r = *radius;
                         if ui
                             .add(egui::Slider::new(&mut r, 0.0..=90.0).show_value(true))
+                            .labelled_by(label.id)
                             .changed()
                         {
                             app.change_prop("radius", now);
@@ -1292,10 +1302,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tl!("Weight")).size(10.0).color(theme::SUBTLE));
+                let label = ui.label(RichText::new(tl!("Weight")).size(10.0).color(theme::SUBTLE));
                 let mut w = *width;
                 if ui
                     .add(egui::Slider::new(&mut w, 1.0..=14.0).show_value(true))
+                    .labelled_by(label.id)
                     .changed()
                 {
                     app.change_prop("arrow_w", now);
@@ -1346,10 +1357,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tl!("Bow")).size(10.0).color(theme::SUBTLE));
+                let label = ui.label(RichText::new(tl!("Bow")).size(10.0).color(theme::SUBTLE));
                 let mut c = *curve;
                 if ui
                     .add(egui::Slider::new(&mut c, -0.6..=0.6).show_value(false))
+                    .labelled_by(label.id)
                     .changed()
                 {
                     app.change_prop("curve", now);

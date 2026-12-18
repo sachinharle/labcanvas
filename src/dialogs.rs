@@ -1122,11 +1122,8 @@ mod tests {
     // back on the control that opened it, without touching the figure behind it.
     #[test]
     fn esc_closes_a_dialog_and_returns_focus_to_its_opener() {
-        // Name check off: with an item selected, the inspector's sliders and text box have no
-        // names on `main`; sachinmitwpu/labcanvas#10 names them. Turn it back on once that merges.
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1440.0, 900.0))
-            .with_accessibility_check(false)
             .build_eframe(|cc| App::new(cc, None));
         harness.run();
         let picked = harness.state().doc.items.first().map(|i| i.id);
