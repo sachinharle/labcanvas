@@ -893,48 +893,6 @@ impl eframe::App for App {
     }
 }
 
-#[cfg(test)]
-mod display_tests {
-    use super::*;
-    use egui_kittest::kittest::Queryable;
-    use egui_kittest::Harness;
-
-    // From the keyboard alone, a person can switch to high contrast and make the text larger,
-    // and each change is said out loud.
-    #[test]
-    fn display_menu_and_keys_switch_contrast_and_text_size_and_say_so() {
-        let mut harness = Harness::builder()
-            .with_size(egui::vec2(1440.0, 900.0))
-            .build_eframe(|cc| App::new(cc, None));
-        harness.run();
-        harness.get_by_label(tl!("Display")).focus();
-        harness.run();
-        harness.key_press(egui::Key::Enter);
-        harness.run();
-        harness.get_by_label(tl!("High contrast")).focus();
-        harness.run();
-        harness.key_press(egui::Key::Space);
-        harness.run();
-        let on = theme::high_contrast();
-        theme::set_high_contrast(&harness.ctx, false);
-        assert!(on, "the High contrast box did not switch the palette");
-        assert!(harness.query_by_label(tl!("High contrast on")).is_some());
-
-        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Plus);
-        harness.run();
-        let zoom = harness.ctx.zoom_factor();
-        assert!(zoom > 1.0, "Cmd/Ctrl + did not make the text larger");
-        let said = craft_i18n::fmt(
-            tl!("Text size {n}%"),
-            &[("n", &format!("{:.0}", zoom * 100.0))],
-        );
-        assert!(
-            harness.query_all_by_label(&said).count() > 0,
-            "the new text size was not announced"
-        );
-    }
-}
-
 pub fn save_color_image(image: &egui::ColorImage, path: &std::path::Path) -> Result<(), String> {
     let w = image.width() as u32;
     let h = image.height() as u32;
@@ -1017,4 +975,46 @@ fn main() -> eframe::Result {
         });
     }
     result
+}
+
+#[cfg(test)]
+mod display_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    // From the keyboard alone, a person can switch to high contrast and make the text larger,
+    // and each change is said out loud.
+    #[test]
+    fn display_menu_and_keys_switch_contrast_and_text_size_and_say_so() {
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        harness.get_by_label(tl!("High contrast")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        let on = theme::high_contrast();
+        theme::set_high_contrast(&harness.ctx, false);
+        assert!(on, "the High contrast box did not switch the palette");
+        assert!(harness.query_by_label(tl!("High contrast on")).is_some());
+
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Plus);
+        harness.run();
+        let zoom = harness.ctx.zoom_factor();
+        assert!(zoom > 1.0, "Cmd/Ctrl + did not make the text larger");
+        let said = craft_i18n::fmt(
+            tl!("Text size {n}%"),
+            &[("n", &format!("{:.0}", zoom * 100.0))],
+        );
+        assert!(
+            harness.query_all_by_label(&said).count() > 0,
+            "the new text size was not announced"
+        );
+    }
 }
