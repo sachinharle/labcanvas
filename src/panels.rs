@@ -1093,6 +1093,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         .desired_rows(2)
                         .font(FontId::proportional(12.0)),
                 )
+                .accessible_name(tl!("Text"))
                 .changed()
             {
                 app.change_prop("text", now);
