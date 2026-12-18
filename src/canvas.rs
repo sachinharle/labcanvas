@@ -119,6 +119,47 @@ fn toolbar_rect(canvas: Rect) -> Rect {
 }
 
 impl App {
+    /// Enter with a drawing tool: place what a click would, centred in the visible canvas, so
+    /// shapes, lines, arrows and text need no pointer (house rule 21).
+    pub fn place_with_keyboard(&mut self) {
+        let Some(rect) = self.canvas_rect else { return };
+        let (cx, cy) = to_world(self, rect, rect.center());
+        self.push_undo();
+        if self.tool == Tool::Text {
+            let mut item = Item::text(tl!("Text label"), cx, cy, 24.0, model::NAVY, Align::Center);
+            item.w = 160.0;
+            let Some(id) = self.exec(Command::AddItem { item }) else {
+                return;
+            };
+            self.sel = Some(id);
+            self.editing_text = Some(id);
+            self.focus_text_field = true;
+            self.tool = Tool::Select;
+            self.dirty = true;
+            return;
+        }
+        let (kind, item) = new_shape(self.tool, cx, cy);
+        let Some(id) = self.exec(Command::AddItem { item }) else {
+            return;
+        };
+        let frame = match kind {
+            CreateKind::Line | CreateKind::Arrow => ItemPatch {
+                w: Some(128.0),
+                rot: Some(0.0),
+                ..Default::default()
+            },
+            _ => ItemPatch {
+                w: Some(160.0),
+                h: Some(100.0),
+                rot: Some(0.0),
+                ..Default::default()
+            },
+        };
+        self.update(id, frame);
+        self.sel = Some(id);
+        self.dirty = true;
+    }
+
     pub fn fit_view(&mut self, rect: Rect) {
         let zx = (rect.width() - 150.0) / self.doc.width.max(1.0);
         let zy = (rect.height() - 130.0) / self.doc.height.max(1.0);
@@ -129,6 +170,7 @@ impl App {
 
     pub fn canvas_ui(&mut self, ui: &mut egui::Ui) {
         let rect = ui.max_rect();
+        self.canvas_rect = Some(rect);
         if self.need_fit {
             self.fit_view(rect);
         }
@@ -390,32 +432,7 @@ impl App {
 
             let (wx, wy) = to_world(self, rect, p);
             self.push_undo();
-            let (kind, item) = match self.tool {
-                Tool::Rect => (
-                    CreateKind::Rect,
-                    Item::shape(ShapeKind::Rect, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
-                ),
-                Tool::Ellipse => (
-                    CreateKind::Ellipse,
-                    Item::shape(ShapeKind::Ellipse, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
-                ),
-                Tool::Triangle => (
-                    CreateKind::Triangle,
-                    Item::shape(ShapeKind::Triangle, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
-                ),
-                Tool::Line => (
-                    CreateKind::Line,
-                    Item::shape(ShapeKind::Line, wx, wy, 2.0, 2.0, model::NAVY),
-                ),
-                Tool::Arrow => (
-                    CreateKind::Arrow,
-                    Item::arrow(wx, wy, 2.0, 0.0, model::ACCENT, 3.5),
-                ),
-                _ => (
-                    CreateKind::Rect,
-                    Item::shape(ShapeKind::Rect, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
-                ),
-            };
+            let (kind, item) = new_shape(self.tool, wx, wy);
             let Some(id) = self.exec(Command::AddItem { item }) else {
                 return;
             };
@@ -1287,6 +1304,36 @@ fn resize_geom(start: &Item, handle: usize, wx: f32, wy: f32) -> Option<(f32, f3
     Some((cx, cy, w, h, font))
 }
 
+/// The item a drawing tool starts at a point, before it gets its size.
+fn new_shape(tool: Tool, wx: f32, wy: f32) -> (CreateKind, Item) {
+    match tool {
+        Tool::Rect => (
+            CreateKind::Rect,
+            Item::shape(ShapeKind::Rect, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
+        ),
+        Tool::Ellipse => (
+            CreateKind::Ellipse,
+            Item::shape(ShapeKind::Ellipse, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
+        ),
+        Tool::Triangle => (
+            CreateKind::Triangle,
+            Item::shape(ShapeKind::Triangle, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
+        ),
+        Tool::Line => (
+            CreateKind::Line,
+            Item::shape(ShapeKind::Line, wx, wy, 2.0, 2.0, model::NAVY),
+        ),
+        Tool::Arrow => (
+            CreateKind::Arrow,
+            Item::arrow(wx, wy, 2.0, 0.0, model::ACCENT, 3.5),
+        ),
+        _ => (
+            CreateKind::Rect,
+            Item::shape(ShapeKind::Rect, wx, wy, 2.0, 2.0, model::SOFT_BLUE),
+        ),
+    }
+}
+
 /// The frame a shape gets when a click places it without dragging out a size.
 fn default_frame(start: (f32, f32)) -> ItemPatch {
     ItemPatch {
@@ -1420,5 +1467,116 @@ fn paint_toggle_icon(painter: &egui::Painter, r: Rect, kind: ToggleIcon, color: 
                 color,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use egui_kittest::Harness;
+
+    use crate::model::{Item, ItemKind};
+    use crate::{App, Tool};
+    use eframe::egui;
+
+    fn harness() -> Harness<'static, App> {
+        // Name check off: with an item selected, the inspector's sliders and text box have no
+        // names on `main`; sachinmitwpu/labcanvas#10 names them. Turn it back on once that merges.
+        Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .with_accessibility_check(false)
+            .build_eframe(|cc| App::new(cc, None))
+    }
+
+    // What the canvas does by dragging, the keyboard does too: resize, turn and pan.
+    #[test]
+    fn keys_resize_turn_and_pan_without_dragging() {
+        let mut harness = harness();
+        harness.run();
+        let before = harness
+            .state()
+            .doc
+            .items
+            .last()
+            .cloned()
+            .expect("starter items");
+        harness.state_mut().sel = Some(before.id);
+        harness.run();
+
+        harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowRight);
+        harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowUp);
+        harness.key_press(egui::Key::CloseBracket);
+        harness.run();
+        let after = harness.state().doc.find(before.id).cloned().unwrap();
+        assert!(after.w > before.w, "Alt+Right did not widen the item");
+        assert!(after.h > before.h, "Alt+Up did not make the item taller");
+        assert_eq!(
+            (after.cx, after.cy),
+            (before.cx, before.cy),
+            "resizing moved it"
+        );
+        assert_ne!(after.rot, before.rot, "] did not turn the item");
+
+        let json = |app: &App| serde_json::to_string(&app.doc).unwrap();
+        // A text box grows by its font size.
+        let text = |i: &&Item| matches!(i.kind, ItemKind::Text { .. });
+        let size = |item: &Item| match item.kind {
+            ItemKind::Text { size, .. } => size,
+            _ => 0.0,
+        };
+        let label = harness
+            .state()
+            .doc
+            .items
+            .iter()
+            .find(text)
+            .cloned()
+            .unwrap();
+        harness.state_mut().sel = Some(label.id);
+        harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowUp);
+        harness.run();
+        let grown = harness.state().doc.find(label.id).cloned().unwrap();
+        assert!(
+            size(&grown) > size(&label),
+            "Alt+Up did not enlarge the text"
+        );
+
+        let (pan, doc) = (harness.state().pan, json(harness.state()));
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::ArrowRight);
+        harness.run();
+        assert_ne!(
+            harness.state().pan,
+            pan,
+            "Cmd/Ctrl+Right did not move the view"
+        );
+        assert_eq!(
+            json(harness.state()),
+            doc,
+            "moving the view changed the figure"
+        );
+    }
+
+    // A drawing tool places its shape with Enter, full size and in view, with no pointer.
+    #[test]
+    fn enter_places_a_shape_with_the_current_tool() {
+        let mut harness = harness();
+        harness.run();
+        let count = harness.state().doc.items.len();
+        harness.state_mut().sel = None;
+        harness.key_press(egui::Key::R);
+        harness.run();
+        assert_eq!(harness.state().tool, Tool::Rect);
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        let app = harness.state();
+        assert_eq!(app.doc.items.len(), count + 1, "Enter placed nothing");
+        let item = app.doc.items.last().unwrap();
+        assert_eq!(app.sel, Some(item.id), "the new shape is not selected");
+        assert!(item.w > 6.0 && item.h > 6.0, "the shape has no real size");
+        let rect = app.canvas_rect.unwrap();
+        let (x, y) = super::to_world(app, rect, rect.center());
+        assert!(
+            (item.cx - x).abs() < 1.0 && (item.cy - y).abs() < 1.0,
+            "not in view"
+        );
     }
 }

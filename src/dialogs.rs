@@ -1000,6 +1000,16 @@ fn help_modal(ui: &mut egui::Ui) {
                 ("⌘D", "Duplicate the selection"),
                 ("Delete", "Remove the selection"),
                 ("Arrow keys", "Nudge by 1 px (Shift for 10 px)"),
+                (
+                    "Alt + arrow keys",
+                    "Resize, or a text's font size: right and up grow, left and down shrink",
+                ),
+                ("[ and ]", "Turn the selection by 15°"),
+                ("⌘ + arrow keys", "Move the view (Shift for further)"),
+                (
+                    "Enter",
+                    "Place a shape, line, arrow or text with the current tool",
+                ),
                 ("Scroll", "Zoom around the pointer"),
                 ("Shift + scroll", "Pan sideways"),
                 ("Esc", "Finish text or deselect"),
