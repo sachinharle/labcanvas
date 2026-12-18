@@ -110,6 +110,11 @@ fn quad_point(p0: (f32, f32), c: (f32, f32), p1: (f32, f32), t: f32) -> (f32, f3
 }
 
 /// Where the floating tool strip sits, so canvas input can ignore presses on it.
+/// The id of an item's node on the canvas, which takes keyboard focus.
+pub fn item_node_id(id: u64) -> Id {
+    Id::unique(("canvas_item", id))
+}
+
 fn toolbar_rect(canvas: Rect) -> Rect {
     let buttons = 8.0 * 34.0 + 7.0 * 3.0;
     let extras = 56.0;
@@ -134,12 +139,106 @@ impl App {
         }
         let ctx = ui.ctx().clone();
         let editing_rect = self.text_editor(&ctx, rect);
-        let response = ui.interact(rect, Id::unique("canvas_surface"), Sense::click_and_drag());
+        // Pointer only: the surface is no Tab stop. Keyboard users reach the items in it instead.
+        let response = ui.interact(
+            rect,
+            Id::unique("canvas_surface"),
+            Sense::CLICK | Sense::DRAG,
+        );
         self.canvas_input(ui, rect, &response, editing_rect);
         self.measure_texts(&ctx);
         let painter = ui.painter().with_clip_rect(rect);
         self.paint_canvas(&painter, rect, &ctx);
+        self.item_nodes(ui, rect);
         self.toolbar(&ctx, rect);
+    }
+
+    /// Publish the canvas and each item on it to the accessibility tree (house rule 21): the
+    /// canvas as a named group, each item as a node inside it in drawing order, with its
+    /// name, its frame on screen and whether it is selected. Tab reaches the items; focusing one
+    /// selects it, and the arrow keys then nudge it instead of moving focus.
+    fn item_nodes(&mut self, ui: &mut egui::Ui, rect: Rect) {
+        let count = self.doc.items.len();
+        let canvas_name = crate::i18n::I18N.trn(
+            crate::i18n::lang(),
+            count as u64,
+            "Figure canvas, {n} object",
+            "Figure canvas, {n} objects",
+        );
+        let nodes: Vec<(u64, Rect, String, String, egui::Role)> = self
+            .doc
+            .items
+            .iter()
+            .map(|item| {
+                let (hw, hh) = item.half();
+                let corners = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)];
+                let frame = Rect::from_points(&corners.map(|(x, y)| {
+                    let (wx, wy) = item.local_to_world(x, y);
+                    to_screen(self, rect, wx, wy)
+                }));
+                let label = crate::panels::item_label(self, item);
+                let kind = item.type_name();
+                let name = if label == kind {
+                    label
+                } else {
+                    craft_i18n::fmt(tl!("{name}, {kind}"), &[("name", &label), ("kind", kind)])
+                };
+                let place = craft_i18n::fmt(
+                    tl!("Centre {x}, {y}; {w} by {h} px; turned {angle}°"),
+                    &[
+                        ("x", &format!("{:.0}", item.cx)),
+                        ("y", &format!("{:.0}", item.cy)),
+                        ("w", &format!("{:.0}", item.w)),
+                        ("h", &format!("{:.0}", item.h)),
+                        ("angle", &format!("{:.0}", item.rot)),
+                    ],
+                );
+                let role = match item.kind {
+                    ItemKind::Icon { .. } => egui::Role::Image,
+                    _ => egui::Role::GraphicsObject,
+                };
+                (item.id, frame, name, place, role)
+            })
+            .collect();
+        let builder = egui::UiBuilder::new()
+            .max_rect(rect)
+            .accessibility_role(egui::Role::Canvas)
+            .accessibility_label(canvas_name);
+        ui.scope_builder(builder, |ui| {
+            for (id, frame, name, place, role) in nodes {
+                let resp = ui.interact(frame, item_node_id(id), Sense::focusable_noninteractive());
+                if resp.gained_focus() {
+                    self.sel = Some(id);
+                    self.editing_text = None;
+                }
+                let selected = self.sel == Some(id);
+                resp.widget_info(|| egui::WidgetInfo::labeled(role, true, &name));
+                // Selected, not egui's `WidgetInfo::selected`, which reports a toggle: an item is
+                // chosen, not switched on.
+                ui.ctx().accesskit_node_builder(resp.id, |node| {
+                    node.set_description(place);
+                    node.set_selected(selected);
+                });
+                if resp.has_focus() {
+                    ui.memory_mut(|m| {
+                        m.set_focus_lock_filter(
+                            resp.id,
+                            egui::EventFilter {
+                                horizontal_arrows: true,
+                                vertical_arrows: true,
+                                ..Default::default()
+                            },
+                        )
+                    });
+                    ui.painter().with_clip_rect(rect).rect_stroke(
+                        frame.expand(6.0),
+                        egui::CornerRadius::same(6),
+                        Stroke::new(2.0, theme::accent()),
+                        StrokeKind::Outside,
+                    );
+                }
+            }
+        });
     }
 
     fn measure_texts(&mut self, ctx: &egui::Context) {
