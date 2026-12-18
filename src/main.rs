@@ -214,6 +214,8 @@ pub struct App {
     pub show_toolbar_tip: bool,
     /// The text size last announced, as egui's zoom factor.
     pub text_zoom: f32,
+    /// The canvas's area on screen last frame, for keyboard placement.
+    pub canvas_rect: Option<egui::Rect>,
 }
 
 impl App {
@@ -276,6 +278,7 @@ impl App {
             dirty: false,
             show_toolbar_tip: true,
             text_zoom: 1.0,
+            canvas_rect: None,
         }
     }
 
@@ -437,35 +440,80 @@ impl App {
                 self.sel = None;
             }
         }
+        // Arrow keys move the selection; with Alt they resize it and with Cmd/Ctrl they pan the
+        // view. [ and ] turn it. Enter places what the drawing tool would draw. Together they
+        // do by keyboard what the canvas does by dragging (house rule 21).
+        let alt = ctx.input(|i| i.modifiers.alt);
         let step = if shift { 10.0 } else { 1.0 };
-        let mut nudge = Vec2::ZERO;
+        let mut arrows = Vec2::ZERO;
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
-            nudge.x -= step;
+            arrows.x -= 1.0;
         }
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
-            nudge.x += step;
+            arrows.x += 1.0;
         }
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
-            nudge.y -= step;
+            arrows.y -= 1.0;
         }
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
-            nudge.y += step;
+            arrows.y += 1.0;
         }
-        if nudge != Vec2::ZERO {
-            if let Some(id) = self.sel {
-                if let Some(item) = self.doc.find(id) {
-                    let (cx, cy) = (item.cx + nudge.x, item.cy + nudge.y);
-                    self.push_undo();
-                    self.update(
-                        id,
-                        ItemPatch {
-                            cx: Some(cx),
-                            cy: Some(cy),
-                            ..Default::default()
-                        },
-                    );
-                }
+        if arrows != Vec2::ZERO && cmd {
+            // Move the view the way the arrow points.
+            self.pan -= arrows * if shift { 200.0 } else { 40.0 };
+        } else if arrows != Vec2::ZERO {
+            if let Some(item) = self.sel.and_then(|id| self.doc.find(id)) {
+                let id = item.id;
+                let set = if let (true, ItemKind::Text { size, .. }) = (alt, &item.kind) {
+                    // A text box fits its text, so its size is its font size, as when dragging
+                    // a handle.
+                    ItemPatch {
+                        size: Some((size + (arrows.x - arrows.y) * step).max(MIN_KEY_SIZE)),
+                        ..Default::default()
+                    }
+                } else if alt {
+                    ItemPatch {
+                        w: Some((item.w + arrows.x * step).max(MIN_KEY_SIZE)),
+                        h: Some((item.h - arrows.y * step).max(MIN_KEY_SIZE)),
+                        ..Default::default()
+                    }
+                } else {
+                    ItemPatch {
+                        cx: Some(item.cx + arrows.x * step),
+                        cy: Some(item.cy + arrows.y * step),
+                        ..Default::default()
+                    }
+                };
+                self.push_undo();
+                self.update(id, set);
             }
+        }
+        let mut turn = 0.0;
+        if ctx.input(|i| i.key_pressed(egui::Key::OpenBracket)) {
+            turn -= 15.0;
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::CloseBracket)) {
+            turn += 15.0;
+        }
+        if turn != 0.0 {
+            if let Some(item) = self.sel.and_then(|id| self.doc.find(id)) {
+                let id = item.id;
+                let rot = turn_angle(item.rot, turn);
+                self.push_undo();
+                self.update(
+                    id,
+                    ItemPatch {
+                        rot: Some(rot),
+                        ..Default::default()
+                    },
+                );
+            }
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::Enter))
+            && self.editing_text.is_none()
+            && !matches!(self.tool, Tool::Select | Tool::Pan)
+        {
+            self.place_with_keyboard();
         }
 
         let tool_key = |k: egui::Key| ctx.input(|i| i.key_pressed(k));
@@ -876,6 +924,19 @@ impl App {
             eprintln!("screenshot timed out before the window drew");
             std::process::exit(1);
         }
+    }
+}
+
+/// The smallest width or height Alt with the arrow keys shrinks an item to.
+const MIN_KEY_SIZE: f32 = 4.0;
+
+/// An angle turned by `by` degrees, kept within -180 to 180 like the inspector's field.
+fn turn_angle(rot: f32, by: f32) -> f32 {
+    let r = (rot + by + 180.0).rem_euclid(360.0) - 180.0;
+    if r == -180.0 {
+        180.0
+    } else {
+        r
     }
 }
 
