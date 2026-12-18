@@ -51,9 +51,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .backdrop_color(Color32::from_black_alpha(80))
         .frame(
             Frame::new()
-                .fill(theme::PANEL)
+                .fill(theme::panel())
                 .corner_radius(16.0)
-                .stroke(Stroke::new(1.0, theme::BORDER))
+                .stroke(Stroke::new(1.0, theme::border()))
                 .inner_margin(Margin::same(20))
                 .shadow(egui::epaint::Shadow {
                     offset: [0, 12],
@@ -82,9 +82,9 @@ fn title(ui: &mut egui::Ui, heading: &str, sub: &str) {
         RichText::new(heading)
             .size(19.0)
             .strong()
-            .color(theme::TEXT),
+            .color(theme::text()),
     );
-    ui.label(RichText::new(sub).size(11.0).color(theme::SUBTLE));
+    ui.label(RichText::new(sub).size(11.0).color(theme::subtle()));
     ui.add_space(12.0);
 }
 
@@ -111,7 +111,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("Page size"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add_space(4.0);
     let mut chosen: Option<usize> = None;
@@ -150,7 +150,11 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     if app.new_canvas.preset == 4 {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tl!("Width")).size(10.0).color(theme::SUBTLE));
+            ui.label(
+                RichText::new(tl!("Width"))
+                    .size(10.0)
+                    .color(theme::subtle()),
+            );
             ui.add(
                 egui::DragValue::new(&mut app.new_canvas.width)
                     .speed(10.0)
@@ -158,7 +162,11 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     .suffix(" px"),
             );
             ui.add_space(10.0);
-            ui.label(RichText::new(tl!("Height")).size(10.0).color(theme::SUBTLE));
+            ui.label(
+                RichText::new(tl!("Height"))
+                    .size(10.0)
+                    .color(theme::subtle()),
+            );
             ui.add(
                 egui::DragValue::new(&mut app.new_canvas.height)
                     .speed(10.0)
@@ -172,7 +180,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("Background"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add_space(2.0);
     ui.horizontal(|ui| {
@@ -187,7 +195,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("Figure title"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add(
         egui::TextEdit::singleline(&mut app.new_canvas.title)
@@ -207,7 +215,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 .size(12.5)
                 .color(Color32::WHITE),
         )
-        .fill(theme::ACCENT)
+        .fill(theme::accent())
         .stroke(Stroke::NONE)
         .corner_radius(9.0)
         .min_size(Vec2::new(170.0, 34.0));
@@ -235,7 +243,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 "Everything stays editable, and ⌘Z brings the old figure back."
             ))
             .size(9.5)
-            .color(theme::MUTED),
+            .color(theme::muted()),
         );
     });
 
@@ -258,9 +266,9 @@ fn canvas_preset_card(
     let hovered = resp.hovered();
     let p = ui.painter();
     let fill = if selected {
-        theme::ACCENT_SOFT
+        theme::accent_soft()
     } else if hovered {
-        theme::HOVER
+        theme::hover()
     } else {
         Color32::WHITE
     };
@@ -271,9 +279,9 @@ fn canvas_preset_card(
         Stroke::new(
             if selected { 1.5 } else { 1.0 },
             if selected {
-                theme::ACCENT
+                theme::accent()
             } else {
-                theme::BORDER
+                theme::border()
             },
         ),
         StrokeKind::Inside,
@@ -295,7 +303,7 @@ fn canvas_preset_card(
         p.rect_filled(
             Rect::from_min_size(inset.min, Vec2::new(inset.width() * 0.55, 3.0)),
             1.0,
-            theme::ACCENT.gamma_multiply(0.55),
+            theme::accent().gamma_multiply(0.55),
         );
         p.rect_filled(
             Rect::from_min_size(
@@ -320,26 +328,26 @@ fn canvas_preset_card(
         egui::Align2::LEFT_TOP,
         name,
         FontId::proportional(12.5),
-        theme::TEXT,
+        theme::text(),
     );
     p.text(
         Pos2::new(rect.left() + 62.0, rect.top() + 35.0),
         egui::Align2::LEFT_TOP,
         desc,
         FontId::proportional(9.5),
-        theme::SUBTLE,
+        theme::subtle(),
     );
     p.text(
         Pos2::new(rect.left() + 62.0, rect.top() + 51.0),
         egui::Align2::LEFT_TOP,
         format!("{} × {} px", page_w.round() as i32, page_h.round() as i32),
         FontId::proportional(9.5),
-        theme::MUTED,
+        theme::muted(),
     );
 
     if selected {
         let c = Pos2::new(rect.right() - 15.0, rect.top() + 15.0);
-        p.circle_filled(c, 7.0, theme::ACCENT);
+        p.circle_filled(c, 7.0, theme::accent());
         p.line_segment(
             [c + Vec2::new(-3.0, 0.1), c + Vec2::new(-0.7, 2.6)],
             Stroke::new(1.5, Color32::WHITE),
@@ -366,9 +374,9 @@ fn background_swatch(ui: &mut egui::Ui, name: &str, color: Rgb, selected: bool) 
         Stroke::new(
             if selected { 2.0 } else { 1.0 },
             if selected {
-                theme::ACCENT
+                theme::accent()
             } else {
-                theme::BORDER
+                theme::border()
             },
         ),
         StrokeKind::Inside,
@@ -378,7 +386,11 @@ fn background_swatch(ui: &mut egui::Ui, name: &str, color: Rgb, selected: bool) 
         egui::Align2::LEFT_TOP,
         name,
         FontId::proportional(9.5),
-        if selected { theme::TEXT } else { theme::SUBTLE },
+        if selected {
+            theme::text()
+        } else {
+            theme::subtle()
+        },
     );
     resp.clicked()
 }
@@ -397,9 +409,9 @@ fn templates_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         .show(ui, |ui| {
             for (i, (name, desc)) in model::template_infos().iter().enumerate() {
                 Frame::new()
-                    .fill(theme::SOFT)
+                    .fill(theme::soft())
                     .corner_radius(11.0)
-                    .stroke(Stroke::new(1.0, theme::BORDER))
+                    .stroke(Stroke::new(1.0, theme::border()))
                     .inner_margin(Margin::same(12))
                     .show(ui, |ui| {
                         ui.set_width(280.0);
@@ -407,9 +419,9 @@ fn templates_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                             RichText::new(tl!(name))
                                 .size(12.5)
                                 .strong()
-                                .color(theme::TEXT),
+                                .color(theme::text()),
                         );
-                        ui.label(RichText::new(tl!(desc)).size(10.0).color(theme::SUBTLE));
+                        ui.label(RichText::new(tl!(desc)).size(10.0).color(theme::subtle()));
                         ui.add_space(6.0);
                         if ui
                             .add(
@@ -458,7 +470,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("Resolution"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.horizontal(|ui| {
         for scale in 1..=3 {
@@ -474,7 +486,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 (app.doc.height * app.export_scale as f32).round() as i32
             ))
             .size(10.0)
-            .color(theme::MUTED),
+            .color(theme::muted()),
         );
     });
     ui.add_space(8.0);
@@ -482,7 +494,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("File name"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add(
         egui::TextEdit::singleline(&mut app.export_name)
@@ -503,7 +515,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             )],
         ))
         .size(10.0)
-        .color(theme::MUTED),
+        .color(theme::muted()),
     );
 
     ui.add_space(12.0);
@@ -514,7 +526,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     .size(12.5)
                     .color(Color32::WHITE),
             )
-            .fill(theme::ACCENT)
+            .fill(theme::accent())
             .stroke(Stroke::NONE)
             .corner_radius(9.0)
             .min_size(Vec2::new(130.0, 32.0)),
@@ -577,7 +589,7 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(
         RichText::new(tl!("File name"))
             .size(10.0)
-            .color(theme::SUBTLE),
+            .color(theme::subtle()),
     );
     ui.add(
         egui::TextEdit::singleline(&mut app.save_name)
@@ -591,7 +603,7 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             &[("path", &format!("{PROJECT_DIR}/{name}"))],
         ))
         .size(10.0)
-        .color(theme::MUTED),
+        .color(theme::muted()),
     );
     ui.add_space(12.0);
     ui.horizontal(|ui| {
@@ -602,7 +614,7 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                         .size(12.0)
                         .color(Color32::WHITE),
                 )
-                .fill(theme::ACCENT)
+                .fill(theme::accent())
                 .stroke(Stroke::NONE)
                 .corner_radius(9.0)
                 .min_size(Vec2::new(130.0, 30.0)),
@@ -666,19 +678,19 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     app.open_projects();
     if app.project_files.is_empty() {
         Frame::new()
-            .fill(theme::SOFT)
+            .fill(theme::soft())
             .corner_radius(10.0)
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
                 ui.label(
                     RichText::new(tl!("No saved projects yet."))
                         .size(12.0)
-                        .color(theme::SUBTLE),
+                        .color(theme::subtle()),
                 );
                 ui.label(
                     RichText::new(tl!("Use the Save button to write your first .json figure."))
                         .size(10.0)
-                        .color(theme::MUTED),
+                        .color(theme::muted()),
                 );
             });
     } else {
@@ -690,7 +702,7 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     Frame::new()
                         .fill(Color32::WHITE)
                         .corner_radius(9.0)
-                        .stroke(Stroke::new(1.0, theme::BORDER_SOFT))
+                        .stroke(Stroke::new(1.0, theme::border_soft()))
                         .inner_margin(Margin::symmetric(10, 7))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
@@ -701,7 +713,7 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                                             .unwrap_or_default(),
                                     )
                                     .size(11.5)
-                                    .color(theme::TEXT),
+                                    .color(theme::text()),
                                 );
                                 ui.with_layout(
                                     egui::Layout::right_to_left(egui::Align::Center),
@@ -711,7 +723,7 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                                                 egui::Button::new(
                                                     RichText::new(tl!("Open")).size(10.5),
                                                 )
-                                                .fill(theme::ACCENT_SOFT)
+                                                .fill(theme::accent_soft())
                                                 .corner_radius(6.0),
                                             )
                                             .clicked()
@@ -792,14 +804,14 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
         ))
         .size(12.0)
         .strong()
-        .color(theme::TEXT),
+        .color(theme::text()),
     );
     ui.label(
         RichText::new(tl!(
             "CC0 artwork may be copied and remixed without attribution. CC BY 4.0 artwork stays open as long as the credit below travels with it. Every icon names its own source and licence in the library tooltip and the inspector."
         ))
         .size(10.0)
-        .color(theme::SUBTLE),
+        .color(theme::subtle()),
     );
     ui.add_space(10.0);
 
@@ -818,19 +830,19 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
                 RichText::new(tl!("Source"))
                     .size(9.0)
                     .strong()
-                    .color(theme::MUTED),
+                    .color(theme::muted()),
             );
             ui.label(
                 RichText::new(tl!("Licence"))
                     .size(9.0)
                     .strong()
-                    .color(theme::MUTED),
+                    .color(theme::muted()),
             );
             ui.label(
                 RichText::new(tl!("Icons"))
                     .size(9.0)
                     .strong()
-                    .color(theme::MUTED),
+                    .color(theme::muted()),
             );
             ui.end_row();
             for ((source, licence), count) in &by_source {
@@ -838,13 +850,13 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
                     RichText::new(*source)
                         .size(10.5)
                         .strong()
-                        .color(theme::TEXT),
+                        .color(theme::text()),
                 );
-                ui.label(RichText::new(*licence).size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(*licence).size(10.0).color(theme::subtle()));
                 ui.label(
                     RichText::new(count.to_string())
                         .size(10.0)
-                        .color(theme::MUTED),
+                        .color(theme::muted()),
                 );
                 ui.end_row();
             }
@@ -852,7 +864,7 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
 
     ui.add_space(8.0);
     Frame::new()
-        .fill(theme::SOFT)
+        .fill(theme::soft())
         .corner_radius(8.0)
         .inner_margin(Margin::symmetric(10, 8))
         .show(ui, |ui| {
@@ -860,28 +872,28 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
                 RichText::new(tl!("Required credit lines"))
                     .size(9.5)
                     .strong()
-                    .color(theme::TEXT),
+                    .color(theme::text()),
             );
             ui.label(
                 RichText::new(
                     "Bioicons — bioicons.com (CC0 1.0; individual contributors listed below). Zebrafish: © DBCLS / CC-BY-4.0.",
                 )
                 .size(9.0)
-                .color(theme::SUBTLE),
+                .color(theme::subtle()),
             );
             ui.label(
                 RichText::new(
                     "Reactome Icon Library — reactome.org/icon-lib (CC BY 4.0), © CSHL, OICR and EBI.",
                 )
                 .size(9.0)
-                .color(theme::SUBTLE),
+                .color(theme::subtle()),
             );
             ui.label(
                 RichText::new(
                     "DBCLS Togo Picture Gallery — © 2016 DBCLS TogoTV / CC-BY-4.0.",
                 )
                 .size(9.0)
-                .color(theme::SUBTLE),
+                .color(theme::subtle()),
             );
         });
     ui.add_space(8.0);
@@ -895,8 +907,8 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
                 .spacing(Vec2::new(20.0, 4.0))
                 .show(ui, |ui| {
                     for ((source, author), count) in &by_author {
-                        ui.label(RichText::new(*author).size(10.0).color(theme::TEXT));
-                        ui.label(RichText::new(*source).size(9.0).color(theme::MUTED));
+                        ui.label(RichText::new(*author).size(10.0).color(theme::text()));
+                        ui.label(RichText::new(*source).size(9.0).color(theme::muted()));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 RichText::new(crate::i18n::I18N.trn(
@@ -906,7 +918,7 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
                                     "{n} icons",
                                 ))
                                 .size(9.0)
-                                .color(theme::MUTED),
+                                .color(theme::muted()),
                             );
                         });
                         ui.end_row();
@@ -921,7 +933,7 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
             "Typeface: Inter by Rasmus Andersson (SIL Open Font License 1.1). SVG rendering: resvg. UI: egui and eframe. Built with Rust."
         ))
         .size(9.5)
-        .color(theme::MUTED),
+        .color(theme::muted()),
     );
     if close_row(ui) {
         app.modal = None;
@@ -931,7 +943,7 @@ fn credits_modal(app: &mut App, ui: &mut egui::Ui) {
 fn icon_badge(ui: &mut egui::Ui, heading: &str, sub: &str) {
     let (heading, sub) = (tl!(heading), tl!(sub));
     Frame::new()
-        .fill(theme::SOFT)
+        .fill(theme::soft())
         .corner_radius(9.0)
         .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
@@ -939,9 +951,9 @@ fn icon_badge(ui: &mut egui::Ui, heading: &str, sub: &str) {
                 RichText::new(heading)
                     .size(12.0)
                     .strong()
-                    .color(theme::ACCENT),
+                    .color(theme::accent()),
             );
-            ui.label(RichText::new(sub).size(9.0).color(theme::SUBTLE));
+            ui.label(RichText::new(sub).size(9.0).color(theme::subtle()));
         });
 }
 
@@ -963,22 +975,22 @@ fn help_modal(ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(22.0), egui::Sense::hover());
             ui.painter()
-                .circle_filled(r.center(), 11.0, theme::ACCENT_SOFT);
+                .circle_filled(r.center(), 11.0, theme::accent_soft());
             ui.painter().text(
                 r.center(),
                 egui::Align2::CENTER_CENTER,
                 num,
                 FontId::proportional(10.5),
-                theme::ACCENT,
+                theme::accent(),
             );
             ui.vertical(|ui| {
                 ui.label(
                     RichText::new(tl!(head))
                         .size(11.5)
                         .strong()
-                        .color(theme::TEXT),
+                        .color(theme::text()),
                 );
-                ui.label(RichText::new(tl!(body)).size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!(body)).size(10.0).color(theme::subtle()));
             });
         });
         ui.add_space(5.0);
@@ -1008,9 +1020,9 @@ fn help_modal(ui: &mut egui::Ui) {
                     RichText::new(tl!(keys))
                         .size(10.0)
                         .strong()
-                        .color(theme::TEXT),
+                        .color(theme::text()),
                 );
-                ui.label(RichText::new(tl!(what)).size(10.0).color(theme::SUBTLE));
+                ui.label(RichText::new(tl!(what)).size(10.0).color(theme::subtle()));
                 ui.end_row();
             }
         });
@@ -1066,7 +1078,7 @@ fn slug(s: &str) -> String {
 #[allow(dead_code)]
 fn hairline(ui: &mut egui::Ui) {
     let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), egui::Sense::hover());
-    ui.painter().rect_filled(r, 0.0, theme::BORDER);
+    ui.painter().rect_filled(r, 0.0, theme::border());
     ui.painter()
         .rect_stroke(r, 0.0, Stroke::NONE, StrokeKind::Inside);
 }

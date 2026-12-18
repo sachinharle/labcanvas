@@ -480,15 +480,15 @@ impl App {
             .exact_size(60.0)
             .frame(
                 Frame::new()
-                    .fill(theme::PANEL)
+                    .fill(theme::panel())
                     .inner_margin(Margin::symmetric(16, 0))
-                    .stroke(Stroke::new(1.0, theme::BORDER)),
+                    .stroke(Stroke::new(1.0, theme::border())),
             )
             .show(root, |ui| {
                 ui.horizontal_centered(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
                     let p = ui.painter();
-                    p.rect_filled(rect, 11.0, theme::ACCENT);
+                    p.rect_filled(rect, 11.0, theme::accent());
                     // A small DNA-ish mark: two crossed strands with rungs.
                     let a = rect.center() + Vec2::new(-8.0, -9.0);
                     let b = rect.center() + Vec2::new(-8.0, 9.0);
@@ -515,18 +515,18 @@ impl App {
                             egui::RichText::new("LabCanvas")
                                 .size(17.0)
                                 .strong()
-                                .color(theme::TEXT),
+                                .color(theme::text()),
                         );
                         ui.label(
                             egui::RichText::new(tl!("Open science illustrator"))
                                 .size(10.0)
-                                .color(theme::MUTED),
+                                .color(theme::muted()),
                         );
                     });
 
                     ui.add_space(10.0);
                     let (sep, _) = ui.allocate_exact_size(Vec2::new(1.0, 26.0), Sense::hover());
-                    ui.painter().rect_filled(sep, 0.0, theme::BORDER);
+                    ui.painter().rect_filled(sep, 0.0, theme::border());
                     ui.add_space(10.0);
 
                     ui.add(
@@ -540,9 +540,9 @@ impl App {
                     let new_canvas = egui::Button::new(
                         egui::RichText::new(tl!("+  New canvas"))
                             .size(12.0)
-                            .color(theme::ACCENT),
+                            .color(theme::accent()),
                     )
-                    .fill(theme::ACCENT_SOFT)
+                    .fill(theme::accent_soft())
                     .stroke(Stroke::NONE)
                     .corner_radius(8.0);
                     if ui
@@ -557,7 +557,7 @@ impl App {
                             egui::Button::new(
                                 egui::RichText::new(tl!("Templates"))
                                     .size(12.0)
-                                    .color(theme::SUBTLE),
+                                    .color(theme::subtle()),
                             )
                             .frame(false),
                         )
@@ -573,7 +573,7 @@ impl App {
                                 .size(13.0)
                                 .color(Color32::WHITE),
                         )
-                        .fill(theme::ACCENT)
+                        .fill(theme::accent())
                         .stroke(Stroke::NONE)
                         .corner_radius(9.0);
                         if ui.add(export).clicked() {
@@ -644,9 +644,9 @@ impl App {
             .exact_size(30.0)
             .frame(
                 Frame::new()
-                    .fill(theme::SOFT)
+                    .fill(theme::soft())
                     .inner_margin(Margin::symmetric(14, 0))
-                    .stroke(Stroke::new(1.0, theme::BORDER_SOFT)),
+                    .stroke(Stroke::new(1.0, theme::border_soft())),
             )
             .show(root, |ui| {
                 ui.horizontal_centered(|ui| {
@@ -669,7 +669,7 @@ impl App {
                     } else {
                         self.tool.hint().to_string()
                     };
-                    ui.label(egui::RichText::new(hint).size(11.0).color(theme::SUBTLE));
+                    ui.label(egui::RichText::new(hint).size(11.0).color(theme::subtle()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
@@ -691,7 +691,7 @@ impl App {
                         ui.label(
                             egui::RichText::new(format!("{:.0}%", self.zoom * 100.0))
                                 .size(11.0)
-                                .color(theme::SUBTLE),
+                                .color(theme::subtle()),
                         );
                         if ui
                             .add(
@@ -710,7 +710,7 @@ impl App {
                                 self.doc.items.len()
                             ))
                             .size(11.0)
-                            .color(theme::MUTED),
+                            .color(theme::muted()),
                         );
                     });
                 });
@@ -817,7 +817,7 @@ impl eframe::App for App {
         panels::library_panel(self, ui);
         panels::inspector_panel(self, ui);
         egui::CentralPanel::no_frame()
-            .frame(Frame::new().fill(theme::CANVAS_BG).inner_margin(0))
+            .frame(Frame::new().fill(theme::canvas_bg()).inner_margin(0))
             .show(ui, |ui| {
                 self.canvas_ui(ui);
             });
