@@ -1501,7 +1501,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             .add(egui::Button::new(
                 RichText::new(tl!("Duplicate")).size(10.5),
             ))
-            .on_hover_text(tl!("⌘D"))
+            .on_hover_text(crate::shortcut_text(
+                ui.ctx(),
+                egui::Modifiers::COMMAND,
+                egui::Key::D,
+            ))
             .clicked()
         {
             app.duplicate_selected();
