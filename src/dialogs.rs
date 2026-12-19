@@ -10,7 +10,7 @@ use eframe::egui::{
 
 use crate::export;
 use crate::model::{self, Doc, Rgb};
-use crate::{theme, App, ModalKind};
+use crate::{modifier_text, shortcut_text, theme, App, ModalKind};
 
 const EXPORT_DIR: &str = "exports";
 const PROJECT_DIR: &str = "projects";
@@ -89,7 +89,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ModalKind::Save => save_modal(app, ui, ctx),
             ModalKind::Open => open_modal(app, ui, ctx),
             ModalKind::Credits => credits_modal(app, ui),
-            ModalKind::Help => help_modal(ui),
+            ModalKind::Help => help_modal(ui, app.prefs.get().keyboard.single_key),
         });
     if resp.should_close() {
         app.modal = None;
@@ -232,7 +232,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     });
 
     ui.add_space(12.0);
-    ui.label(
+    let label = ui.label(
         RichText::new(tl!("Figure title"))
             .size(10.0)
             .color(theme::subtle()),
@@ -241,7 +241,8 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::TextEdit::singleline(&mut app.new_canvas.title)
             .desired_width(f32::INFINITY)
             .hint_text(tl!("Untitled figure")),
-    );
+    )
+    .labelled_by(label.id);
     ui.add_space(6.0);
     ui.checkbox(
         &mut app.new_canvas.grid,
@@ -278,9 +279,11 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             );
             return;
         }
+        let undo = shortcut_text(ui.ctx(), egui::Modifiers::COMMAND, egui::Key::Z);
         ui.label(
-            RichText::new(tl!(
-                "Everything stays editable, and ⌘Z brings the old figure back."
+            RichText::new(craft_i18n::fmt(
+                tl!("Everything stays editable, and {undo} brings the old figure back."),
+                &[("undo", &undo)],
             ))
             .size(9.5)
             .color(theme::muted()),
@@ -531,7 +534,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     });
     ui.add_space(8.0);
 
-    ui.label(
+    let label = ui.label(
         RichText::new(tl!("File name"))
             .size(10.0)
             .color(theme::subtle()),
@@ -540,7 +543,8 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::TextEdit::singleline(&mut app.export_name)
             .desired_width(f32::INFINITY)
             .hint_text(tl!("figure")),
-    );
+    )
+    .labelled_by(label.id);
     ui.add_space(4.0);
     ui.label(
         RichText::new(craft_i18n::fmt(
@@ -626,7 +630,7 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         "Save project",
         "Project files are portable JSON. Keep them next to your figures.",
     );
-    ui.label(
+    let label = ui.label(
         RichText::new(tl!("File name"))
             .size(10.0)
             .color(theme::subtle()),
@@ -635,7 +639,8 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::TextEdit::singleline(&mut app.save_name)
             .desired_width(f32::INFINITY)
             .hint_text(tl!("figure")),
-    );
+    )
+    .labelled_by(label.id);
     let name = format!("{}.json", slug(&app.save_name));
     ui.label(
         RichText::new(craft_i18n::fmt(
@@ -997,12 +1002,24 @@ fn icon_badge(ui: &mut egui::Ui, heading: &str, sub: &str) {
         });
 }
 
-fn help_modal(ui: &mut egui::Ui) {
+/// `single_key`: whether letters and [ ] work alone, or need Alt (the Display menu's switch).
+fn help_modal(ui: &mut egui::Ui, single_key: bool) {
     ui.set_width(560.0);
+    // Shortcuts as this platform writes them (`shortcut_text`): ⌘ on a Mac, Ctrl elsewhere.
+    let ctx = ui.ctx().clone();
+    let cmd = egui::Modifiers::COMMAND;
+    let keys = |m: egui::Modifiers, k: egui::Key| shortcut_text(&ctx, m, k);
+    let with = |template: &str, m: egui::Modifiers| {
+        craft_i18n::fmt(tl!(template), &[("key", &modifier_text(&ctx, m))])
+    };
+    let undo = keys(cmd, egui::Key::Z);
     title(
         ui,
         "Quick start",
-        "A short tour of the editor. Nothing here is destructive — undo with ⌘Z.",
+        &craft_i18n::fmt(
+            tl!("A short tour of the editor. Nothing here is destructive — undo with {undo}."),
+            &[("undo", &undo)],
+        ),
     );
     let steps = [
         ("1", "Pick an icon", "Browse the library, search for a cell or a protein and click a tile to drop it on the figure."),
@@ -1043,35 +1060,57 @@ fn help_modal(ui: &mut egui::Ui) {
         .spacing(Vec2::new(18.0, 4.0))
         .show(ui, |ui| {
             for (keys, what) in [
-                ("⌘N", "Start a new blank canvas"),
+                (keys(cmd, egui::Key::N), "Start a new blank canvas"),
                 (
-                    "V · T · A · R · O · L · H",
-                    "Select, text, arrow, rect, ellipse, line, pan",
+                    if single_key {
+                        "V · T · A · R · O · G · L · H".to_owned()
+                    } else {
+                        with(
+                            "{key} + V · T · A · R · O · G · L · H",
+                            egui::Modifiers::ALT,
+                        )
+                    },
+                    "Select, text, arrow, rect, ellipse, triangle, line, pan",
                 ),
-                ("⌘Z / ⌘⇧Z", "Undo and redo"),
-                ("⌘D", "Duplicate the selection"),
-                ("Delete", "Remove the selection"),
-                ("Arrow keys", "Nudge by 1 px (Shift for 10 px)"),
                 (
-                    "Alt + arrow keys",
+                    format!(
+                        "{} / {}",
+                        undo,
+                        keys(cmd | egui::Modifiers::SHIFT, egui::Key::Z)
+                    ),
+                    "Undo and redo",
+                ),
+                (keys(cmd, egui::Key::D), "Duplicate the selection"),
+                (tl!("Delete").to_owned(), "Remove the selection"),
+                (
+                    tl!("Arrow keys").to_owned(),
+                    "Nudge by 1 px (Shift for 10 px)",
+                ),
+                (
+                    with("{key} + arrow keys", egui::Modifiers::ALT),
                     "Resize, or a text's font size: right and up grow, left and down shrink",
                 ),
-                ("[ and ]", "Turn the selection by 15°"),
-                ("⌘ + arrow keys", "Move the view (Shift for further)"),
                 (
-                    "Enter",
+                    if single_key {
+                        tl!("[ and ]").to_owned()
+                    } else {
+                        with("{key} + [ and ]", egui::Modifiers::ALT)
+                    },
+                    "Turn the selection by 15°",
+                ),
+                (
+                    with("{key} + arrow keys", cmd),
+                    "Move the view (Shift for further)",
+                ),
+                (
+                    tl!("Enter").to_owned(),
                     "Place a shape, line, arrow or text with the current tool",
                 ),
-                ("Scroll", "Zoom around the pointer"),
-                ("Shift + scroll", "Pan sideways"),
-                ("Esc", "Finish text or deselect"),
+                (tl!("Scroll").to_owned(), "Zoom around the pointer"),
+                (tl!("Shift + scroll").to_owned(), "Pan sideways"),
+                (tl!("Esc").to_owned(), "Finish text or deselect"),
             ] {
-                ui.label(
-                    RichText::new(tl!(keys))
-                        .size(10.0)
-                        .strong()
-                        .color(theme::text()),
-                );
+                ui.label(RichText::new(keys).size(10.0).strong().color(theme::text()));
                 ui.label(RichText::new(tl!(what)).size(10.0).color(theme::subtle()));
                 ui.end_row();
             }
@@ -1182,5 +1221,111 @@ mod tests {
             picked,
             "Esc for the dialog also cleared the selection behind it"
         );
+    }
+
+    // The Quick start and New canvas dialogs write shortcuts as the platform does: Ctrl on
+    // Windows and Linux, never a ⌘ those keyboards don't have. On a Mac they write ⌘, or Cmd
+    // when the font lacks the glyph (the test fonts without craft-fonts), and never Ctrl.
+    #[test]
+    fn dialogs_write_shortcuts_the_way_the_platform_does() {
+        use crate::ModalKind;
+        use egui::os::OperatingSystem;
+        use egui_kittest::kittest::NodeT;
+
+        let ctrl: (&[&str], &[&str], &str) = (&["Ctrl+N"], &["Ctrl+Z"], "⌘");
+        let mac: (&[&str], &[&str], &str) = (&["⌘N", "Cmd+N"], &["⌘Z", "Cmd+Z"], "Ctrl");
+        for (os, (new, undo, absent)) in [
+            (OperatingSystem::Nix, ctrl),
+            (OperatingSystem::Windows, ctrl),
+            (OperatingSystem::Mac, mac),
+        ] {
+            let mut harness = Harness::builder()
+                .with_size(egui::vec2(1440.0, 900.0))
+                .with_os(os)
+                .build_eframe(|cc| App::new(cc, None));
+            harness.run();
+            harness.state_mut().modal = Some(ModalKind::Help);
+            harness.run();
+            harness.run();
+            // egui gives a label's text as its node's value.
+            let text = |h: &Harness<'_, App>| -> Vec<String> {
+                h.query_all_by(|n| n.role() == egui::accesskit::Role::Label)
+                    .filter_map(|n| n.accesskit_node().value())
+                    .collect()
+            };
+            let shown = text(&harness);
+            let says_undo =
+                |text: &[String]| text.iter().any(|t| undo.iter().any(|u| t.contains(u)));
+            assert!(
+                !shown.iter().any(|t| t.contains(absent)),
+                "{os:?}: Quick start shows {absent}"
+            );
+            assert!(
+                shown.iter().any(|t| new.contains(&t.as_str())),
+                "{os:?}: Quick start does not list {new:?}"
+            );
+            assert!(
+                says_undo(&shown),
+                "{os:?}: Quick start does not say {undo:?}"
+            );
+            // The modifier is filled in, not left as a placeholder.
+            assert!(
+                shown
+                    .iter()
+                    .any(|t| t.ends_with(" + arrow keys") && !t.starts_with('{')),
+                "{os:?}: the arrow-key rows have no modifier"
+            );
+
+            // The New canvas dialog says how to undo starting over.
+            harness.state_mut().modal = Some(ModalKind::NewCanvas);
+            harness.run();
+            harness.run();
+            assert!(
+                says_undo(&text(&harness)),
+                "{os:?}: New canvas does not say {undo:?}"
+            );
+        }
+    }
+
+    // Each dialog's text field is named by the label above it, so a screen reader says what to
+    // type there rather than only the grey example text.
+    #[test]
+    fn dialog_text_fields_are_named_by_their_labels() {
+        use crate::ModalKind;
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT;
+
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        // Behind the dialogs: the top bar's title and the icon search.
+        let named = |h: &Harness<'_, App>, name: &str| {
+            h.query_all_by(|n| n.role() == Role::TextInput && n.label().as_deref() == Some(name))
+                .count()
+        };
+        assert!(named(&harness, tl!("Figure title")) > 0);
+        assert_eq!(named(&harness, tl!("Search the icon library")), 1);
+        for (kind, name) in [
+            (ModalKind::Save, tl!("File name")),
+            (ModalKind::Export, tl!("File name")),
+            (ModalKind::NewCanvas, tl!("Figure title")),
+        ] {
+            harness.state_mut().modal = Some(kind);
+            harness.run();
+            harness.run();
+            let field = harness
+                .query_all_by(|n| n.role() == Role::TextInput)
+                .find(|n| n.accesskit_node().labelled_by().next().is_some())
+                .unwrap_or_else(|| panic!("{kind:?}: no text field is named by a label"));
+            assert_eq!(
+                field.accesskit_node().label().as_deref(),
+                Some(name),
+                "{kind:?}: the field is not named by its label"
+            );
+            harness.state_mut().modal = None;
+            harness.run();
+            harness.run();
+        }
     }
 }
