@@ -664,7 +664,8 @@ impl App {
                             .desired_width(250.0)
                             .frame(Frame::NONE)
                             .hint_text(tl!("Figure title")),
-                    );
+                    )
+                    .accessible_name(tl!("Figure title"));
                     ui.add_space(2.0);
                     let new_canvas = egui::Button::new(
                         egui::RichText::new(tl!("+  New canvas"))
