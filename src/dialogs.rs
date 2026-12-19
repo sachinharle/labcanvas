@@ -89,7 +89,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ModalKind::Save => save_modal(app, ui, ctx),
             ModalKind::Open => open_modal(app, ui, ctx),
             ModalKind::Credits => credits_modal(app, ui),
-            ModalKind::Help => help_modal(ui),
+            ModalKind::Help => help_modal(ui, app.prefs.get().keyboard.single_key),
         });
     if resp.should_close() {
         app.modal = None;
@@ -1002,7 +1002,8 @@ fn icon_badge(ui: &mut egui::Ui, heading: &str, sub: &str) {
         });
 }
 
-fn help_modal(ui: &mut egui::Ui) {
+/// `single_key`: whether letters and [ ] work alone, or need Alt (the Display menu's switch).
+fn help_modal(ui: &mut egui::Ui, single_key: bool) {
     ui.set_width(560.0);
     // Shortcuts as this platform writes them (`shortcut_text`): ⌘ on a Mac, Ctrl elsewhere.
     let ctx = ui.ctx().clone();
@@ -1061,7 +1062,14 @@ fn help_modal(ui: &mut egui::Ui) {
             for (keys, what) in [
                 (keys(cmd, egui::Key::N), "Start a new blank canvas"),
                 (
-                    "V · T · A · R · O · G · L · H".to_owned(),
+                    if single_key {
+                        "V · T · A · R · O · G · L · H".to_owned()
+                    } else {
+                        with(
+                            "{key} + V · T · A · R · O · G · L · H",
+                            egui::Modifiers::ALT,
+                        )
+                    },
                     "Select, text, arrow, rect, ellipse, triangle, line, pan",
                 ),
                 (
@@ -1082,7 +1090,14 @@ fn help_modal(ui: &mut egui::Ui) {
                     with("{key} + arrow keys", egui::Modifiers::ALT),
                     "Resize, or a text's font size: right and up grow, left and down shrink",
                 ),
-                (tl!("[ and ]").to_owned(), "Turn the selection by 15°"),
+                (
+                    if single_key {
+                        tl!("[ and ]").to_owned()
+                    } else {
+                        with("{key} + [ and ]", egui::Modifiers::ALT)
+                    },
+                    "Turn the selection by 15°",
+                ),
                 (
                     with("{key} + arrow keys", cmd),
                     "Move the view (Shift for further)",

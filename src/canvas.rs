@@ -1276,16 +1276,11 @@ impl App {
                             Tool::Pan,
                         ];
                         for tool in tools {
+                            let name = self.tool_name(ui.ctx(), tool);
                             let selected = self.tool == tool;
                             let (r, resp) =
                                 ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
-                            theme::describe(
-                                ui,
-                                &resp,
-                                egui::Role::Button,
-                                tool.name(),
-                                Some(selected),
-                            );
+                            theme::describe(ui, &resp, egui::Role::Button, &name, Some(selected));
                             if selected {
                                 ui.painter().rect_filled(r, 9.0, theme::accent());
                             } else if resp.hovered() {
@@ -1304,7 +1299,7 @@ impl App {
                             if resp.clicked() {
                                 self.tool = tool;
                             }
-                            resp.on_hover_text(tool.name());
+                            resp.on_hover_text(name);
                         }
                         ui.add_space(4.0);
                         let (line, _) =
