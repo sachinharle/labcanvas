@@ -676,7 +676,13 @@ impl App {
                     .corner_radius(8.0);
                     if ui
                         .add(new_canvas)
-                        .on_hover_text(tl!("Start over on an empty page (⌘N)"))
+                        .on_hover_text(craft_i18n::fmt(
+                            tl!("Start over on an empty page ({keys})"),
+                            &[(
+                                "keys",
+                                &shortcut_text(ui.ctx(), egui::Modifiers::COMMAND, egui::Key::N),
+                            )],
+                        ))
                         .clicked()
                     {
                         self.open_new_canvas();
@@ -717,7 +723,17 @@ impl App {
                                 egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5))
                                     .frame(false),
                             )
-                            .on_hover_text(tl!("Redo (⌘⇧Z)"))
+                            .on_hover_text(craft_i18n::fmt(
+                                tl!("Redo ({keys})"),
+                                &[(
+                                    "keys",
+                                    &shortcut_text(
+                                        ui.ctx(),
+                                        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                                        egui::Key::Z,
+                                    ),
+                                )],
+                            ))
                             .clicked()
                         {
                             self.redo();
@@ -728,7 +744,17 @@ impl App {
                                 egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5))
                                     .frame(false),
                             )
-                            .on_hover_text(tl!("Undo (⌘Z)"))
+                            .on_hover_text(craft_i18n::fmt(
+                                tl!("Undo ({keys})"),
+                                &[(
+                                    "keys",
+                                    &shortcut_text(
+                                        ui.ctx(),
+                                        egui::Modifiers::COMMAND,
+                                        egui::Key::Z,
+                                    ),
+                                )],
+                            ))
                             .clicked()
                         {
                             self.undo();
@@ -928,6 +954,23 @@ impl App {
 }
 
 /// The smallest width or height Alt with the arrow keys shrinks an item to.
+/// A shortcut as this platform writes it: ⌘Z on a Mac whose font has the symbol, Cmd+Z on one
+/// whose font doesn't, and Ctrl+Z on Windows and Linux.
+pub fn shortcut_text(ctx: &egui::Context, modifiers: egui::Modifiers, key: egui::Key) -> String {
+    ctx.format_shortcut(&egui::KeyboardShortcut::new(modifiers, key))
+}
+
+/// A modifier key alone, written as [`shortcut_text`] writes it: ⌘ or Cmd on a Mac, Ctrl
+/// elsewhere.
+pub fn modifier_text(ctx: &egui::Context, modifiers: egui::Modifiers) -> String {
+    let with_key = shortcut_text(ctx, modifiers, egui::Key::A);
+    with_key
+        .strip_suffix('A')
+        .unwrap_or(&with_key)
+        .trim_end_matches('+')
+        .to_owned()
+}
+
 const MIN_KEY_SIZE: f32 = 4.0;
 
 /// An angle turned by `by` degrees, kept within -180 to 180 like the inspector's field.
