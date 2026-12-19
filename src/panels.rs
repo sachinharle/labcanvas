@@ -140,10 +140,12 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             egui::TextEdit::singleline(&mut search)
                 .hint_text(tl!("Search the icon library"))
                 .margin(Vec2::new(9.0, 5.0)),
-        );
+        )
+        .accessible_name(tl!("Search the icon library"));
         if !search.is_empty()
             && ui
                 .add(egui::Button::new(RichText::new("✕").size(10.0)).frame(false))
+                .accessible_name(tl!("Clear search"))
                 .clicked()
         {
             search.clear();
@@ -742,6 +744,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 .hint_text(tl!("Figure title"))
                 .desired_width(f32::INFINITY),
         )
+        .accessible_name(tl!("Figure title"))
         .changed()
     {
         app.change_prop("doc_title", now);
@@ -1498,7 +1501,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             .add(egui::Button::new(
                 RichText::new(tl!("Duplicate")).size(10.5),
             ))
-            .on_hover_text(tl!("⌘D"))
+            .on_hover_text(crate::shortcut_text(
+                ui.ctx(),
+                egui::Modifiers::COMMAND,
+                egui::Key::D,
+            ))
             .clicked()
         {
             app.duplicate_selected();
