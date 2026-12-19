@@ -1206,18 +1206,20 @@ mod tests {
     }
 
     // The Quick start and New canvas dialogs write shortcuts as the platform does: Ctrl on
-    // Windows and Linux, never a ⌘ those keyboards don't have. On a Mac whose font lacks ⌘,
-    // they say Cmd instead of drawing a missing glyph.
+    // Windows and Linux, never a ⌘ those keyboards don't have. On a Mac they write ⌘, or Cmd
+    // when the font lacks the glyph (the test fonts without craft-fonts), and never Ctrl.
     #[test]
     fn dialogs_write_shortcuts_the_way_the_platform_does() {
         use crate::ModalKind;
         use egui::os::OperatingSystem;
         use egui_kittest::kittest::NodeT;
 
-        for (os, new, undo) in [
-            (OperatingSystem::Nix, "Ctrl+N", "Ctrl+Z"),
-            (OperatingSystem::Windows, "Ctrl+N", "Ctrl+Z"),
-            (OperatingSystem::Mac, "Cmd+N", "Cmd+Z"),
+        let ctrl: (&[&str], &[&str], &str) = (&["Ctrl+N"], &["Ctrl+Z"], "⌘");
+        let mac: (&[&str], &[&str], &str) = (&["⌘N", "Cmd+N"], &["⌘Z", "Cmd+Z"], "Ctrl");
+        for (os, (new, undo, absent)) in [
+            (OperatingSystem::Nix, ctrl),
+            (OperatingSystem::Windows, ctrl),
+            (OperatingSystem::Mac, mac),
         ] {
             let mut harness = Harness::builder()
                 .with_size(egui::vec2(1440.0, 900.0))
@@ -1234,17 +1236,19 @@ mod tests {
                     .collect()
             };
             let shown = text(&harness);
+            let says_undo =
+                |text: &[String]| text.iter().any(|t| undo.iter().any(|u| t.contains(u)));
             assert!(
-                !shown.iter().any(|t| t.contains('⌘')),
-                "{os:?}: Quick start still shows ⌘"
+                !shown.iter().any(|t| t.contains(absent)),
+                "{os:?}: Quick start shows {absent}"
             );
             assert!(
-                shown.iter().any(|t| t == new),
-                "{os:?}: Quick start does not list {new}"
+                shown.iter().any(|t| new.contains(&t.as_str())),
+                "{os:?}: Quick start does not list {new:?}"
             );
             assert!(
-                shown.iter().any(|t| t.contains(undo)),
-                "{os:?}: Quick start does not say {undo}"
+                says_undo(&shown),
+                "{os:?}: Quick start does not say {undo:?}"
             );
             // The modifier is filled in, not left as a placeholder.
             assert!(
@@ -1259,8 +1263,8 @@ mod tests {
             harness.run();
             harness.run();
             assert!(
-                text(&harness).iter().any(|t| t.contains(undo)),
-                "{os:?}: New canvas does not say {undo}"
+                says_undo(&text(&harness)),
+                "{os:?}: New canvas does not say {undo:?}"
             );
         }
     }
