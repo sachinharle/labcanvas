@@ -37,18 +37,43 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub fn name(&self) -> &'static str {
+    pub fn title(&self) -> &'static str {
         match self {
-            Tool::Select => tl!("Select (V)"),
-            Tool::Text => tl!("Text (T)"),
-            Tool::Arrow => tl!("Arrow (A)"),
-            Tool::Rect => tl!("Rectangle (R)"),
-            Tool::Ellipse => tl!("Ellipse (O)"),
-            Tool::Triangle => tl!("Triangle (G)"),
-            Tool::Line => tl!("Line (L)"),
-            Tool::Pan => tl!("Pan (H)"),
+            Tool::Select => tl!("Select"),
+            Tool::Text => tl!("Text"),
+            Tool::Arrow => tl!("Arrow"),
+            Tool::Rect => tl!("Rectangle"),
+            Tool::Ellipse => tl!("Ellipse"),
+            Tool::Triangle => tl!("Triangle"),
+            Tool::Line => tl!("Line"),
+            Tool::Pan => tl!("Pan"),
         }
     }
+
+    /// The letter that picks the tool: alone, or with Alt when single-key shortcuts are off.
+    pub fn key(&self) -> egui::Key {
+        match self {
+            Tool::Select => egui::Key::V,
+            Tool::Text => egui::Key::T,
+            Tool::Arrow => egui::Key::A,
+            Tool::Rect => egui::Key::R,
+            Tool::Ellipse => egui::Key::O,
+            Tool::Triangle => egui::Key::G,
+            Tool::Line => egui::Key::L,
+            Tool::Pan => egui::Key::H,
+        }
+    }
+
+    pub const ALL: [Tool; 8] = [
+        Tool::Select,
+        Tool::Text,
+        Tool::Arrow,
+        Tool::Rect,
+        Tool::Ellipse,
+        Tool::Triangle,
+        Tool::Line,
+        Tool::Pan,
+    ];
 
     pub fn hint(&self) -> &'static str {
         match self {
@@ -471,6 +496,10 @@ impl App {
             return;
         }
         let (cmd, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
+        // A letter or [ and ] runs its shortcut alone, or with Alt when single-key shortcuts
+        // are off (WCAG 2.1.4); never with Cmd/Ctrl, which belong to other shortcuts.
+        let single_key = self.prefs.get().keyboard.single_key;
+        let letter_ok = ctx.input(|i| !i.modifiers.command && i.modifiers.alt != single_key);
         if ctx.input(|i| i.key_pressed(egui::Key::Z)) {
             if cmd && shift {
                 self.redo();
@@ -545,10 +574,10 @@ impl App {
             }
         }
         let mut turn = 0.0;
-        if ctx.input(|i| i.key_pressed(egui::Key::OpenBracket)) {
+        if letter_ok && ctx.input(|i| i.key_pressed(egui::Key::OpenBracket)) {
             turn -= 15.0;
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::CloseBracket)) {
+        if letter_ok && ctx.input(|i| i.key_pressed(egui::Key::CloseBracket)) {
             turn += 15.0;
         }
         if turn != 0.0 {
@@ -572,31 +601,35 @@ impl App {
             self.place_with_keyboard();
         }
 
-        let tool_key = |k: egui::Key| ctx.input(|i| i.key_pressed(k));
-        if tool_key(egui::Key::V) {
-            self.tool = Tool::Select;
+        if letter_ok {
+            for tool in Tool::ALL {
+                if ctx.input(|i| i.key_pressed(tool.key())) {
+                    self.tool = tool;
+                }
+            }
         }
-        if tool_key(egui::Key::T) {
-            self.tool = Tool::Text;
-        }
-        if tool_key(egui::Key::A) {
-            self.tool = Tool::Arrow;
-        }
-        if tool_key(egui::Key::R) {
-            self.tool = Tool::Rect;
-        }
-        if tool_key(egui::Key::O) {
-            self.tool = Tool::Ellipse;
-        }
-        if tool_key(egui::Key::G) {
-            self.tool = Tool::Triangle;
-        }
-        if tool_key(egui::Key::L) {
-            self.tool = Tool::Line;
-        }
-        if tool_key(egui::Key::H) {
-            self.tool = Tool::Pan;
-        }
+    }
+
+    /// The keys for a letter or [ ] shortcut as they work now: the key alone, or with Alt
+    /// (Option on a Mac) when single-key shortcuts are off.
+    pub fn letter_keys(&self, ctx: &egui::Context, key: egui::Key) -> String {
+        let alt = if self.prefs.get().keyboard.single_key {
+            egui::Modifiers::NONE
+        } else {
+            egui::Modifiers::ALT
+        };
+        ctx.format_shortcut(&egui::KeyboardShortcut::new(alt, key))
+    }
+
+    /// A tool's name with the keys that pick it, as its toolbar button says it.
+    pub fn tool_name(&self, ctx: &egui::Context, tool: Tool) -> String {
+        craft_i18n::fmt(
+            tl!("{tool} ({keys})"),
+            &[
+                ("tool", tool.title()),
+                ("keys", &self.letter_keys(ctx, tool.key())),
+            ],
+        )
     }
 
     /// High contrast and text size (house rule 21). Text size is egui's zoom, which also follows
@@ -612,6 +645,25 @@ impl App {
                     tl!("High contrast on")
                 } else {
                     tl!("High contrast off")
+                };
+                self.notify(msg, self.clock);
+            }
+            let mut single = self.prefs.get().keyboard.single_key;
+            if ui
+                .checkbox(&mut single, tl!("Single-key shortcuts"))
+                .on_hover_text(tl!(
+                    "Letters and [ ] run shortcuts alone. Off, they need Alt (Option on a Mac)."
+                ))
+                .changed()
+            {
+                self.prefs.update(|p| p.keyboard.single_key = single);
+                let msg = if single {
+                    tl!("Single-key shortcuts on").to_owned()
+                } else {
+                    craft_i18n::fmt(
+                        tl!("Single-key shortcuts off: {keys} picks the select tool, and so on"),
+                        &[("keys", &self.letter_keys(&ctx, egui::Key::V))],
+                    )
                 };
                 self.notify(msg, self.clock);
             }
@@ -1303,5 +1355,77 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // Single-key shortcuts can be turned off (WCAG 2.1.4). Off, a letter or ] alone does
+    // nothing and the same shortcut works with Alt, which the toolbar names and the choice is
+    // saved. Cmd/Ctrl with a tool's letter never picks the tool.
+    #[test]
+    fn single_key_shortcuts_can_be_turned_off_and_then_need_alt() {
+        use egui::accesskit::Role;
+
+        let mut harness = harness();
+        harness.run();
+        let named = |h: &Harness<'_, App>, name: &str| {
+            h.query_all_by(|n| n.role() == Role::Button && n.label().as_deref() == Some(name))
+                .count()
+                == 1
+        };
+        harness.key_press(egui::Key::R);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "R alone picks the rectangle"
+        );
+        assert!(named(&harness, "Rectangle (R)"));
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "Cmd/Ctrl+A picked the arrow tool"
+        );
+
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        harness.get_by_label(tl!("Single-key shortcuts")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        assert!(!harness.state().prefs.get().keyboard.single_key);
+        harness.key_press(egui::Key::Escape);
+        harness.run();
+
+        let id = harness.state().doc.items.first().map(|i| i.id).unwrap();
+        harness.state_mut().sel = Some(id);
+        harness.run();
+        let rot = |h: &Harness<'_, App>| h.state().doc.find(id).unwrap().rot;
+        let before = rot(&harness);
+        harness.key_press(egui::Key::V);
+        harness.key_press(egui::Key::CloseBracket);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "V alone still picked a tool"
+        );
+        assert_eq!(rot(&harness), before, "] alone still turned the item");
+
+        harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::V);
+        harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::CloseBracket);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Select,
+            "Alt+V did not pick select"
+        );
+        assert_ne!(rot(&harness), before, "Alt+] did not turn the item");
+        assert!(
+            named(&harness, "Select (Alt+V)"),
+            "the toolbar does not name the Alt shortcut"
+        );
     }
 }

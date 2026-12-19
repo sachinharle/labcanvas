@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct Prefs {
     pub display: Display,
+    pub keyboard: Keyboard,
 }
 
 /// The person's display choices. `None` means no choice: follow the desktop.
@@ -25,6 +26,22 @@ pub struct Display {
     /// Text size as egui's zoom factor, 1.0 being 100%.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_size: Option<f32>,
+}
+
+/// The person's keyboard choices.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+#[serde(default)]
+pub struct Keyboard {
+    /// Whether a letter or [ and ] alone runs its shortcut (WCAG 2.1.4). Off, the same
+    /// shortcuts need Alt (Option on a Mac), so speech input or a stray key press can't set
+    /// them off.
+    pub single_key: bool,
+}
+
+impl Default for Keyboard {
+    fn default() -> Self {
+        Self { single_key: true }
+    }
 }
 
 impl Settings for Prefs {
@@ -184,6 +201,10 @@ mod tests {
         let store = open(Location::Dir(dir.clone()));
         assert_eq!(store.get().display.high_contrast, Some(true));
         assert_eq!(store.get().display.text_size, Some(1.5));
+        assert!(
+            store.get().keyboard.single_key,
+            "single-key shortcuts start on"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
