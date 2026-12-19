@@ -232,7 +232,7 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     });
 
     ui.add_space(12.0);
-    ui.label(
+    let label = ui.label(
         RichText::new(tl!("Figure title"))
             .size(10.0)
             .color(theme::subtle()),
@@ -241,7 +241,8 @@ fn new_canvas_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::TextEdit::singleline(&mut app.new_canvas.title)
             .desired_width(f32::INFINITY)
             .hint_text(tl!("Untitled figure")),
-    );
+    )
+    .labelled_by(label.id);
     ui.add_space(6.0);
     ui.checkbox(
         &mut app.new_canvas.grid,
@@ -531,7 +532,7 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     });
     ui.add_space(8.0);
 
-    ui.label(
+    let label = ui.label(
         RichText::new(tl!("File name"))
             .size(10.0)
             .color(theme::subtle()),
@@ -540,7 +541,8 @@ fn export_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::TextEdit::singleline(&mut app.export_name)
             .desired_width(f32::INFINITY)
             .hint_text(tl!("figure")),
-    );
+    )
+    .labelled_by(label.id);
     ui.add_space(4.0);
     ui.label(
         RichText::new(craft_i18n::fmt(
@@ -626,7 +628,7 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         "Save project",
         "Project files are portable JSON. Keep them next to your figures.",
     );
-    ui.label(
+    let label = ui.label(
         RichText::new(tl!("File name"))
             .size(10.0)
             .color(theme::subtle()),
@@ -635,7 +637,8 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::TextEdit::singleline(&mut app.save_name)
             .desired_width(f32::INFINITY)
             .hint_text(tl!("figure")),
-    );
+    )
+    .labelled_by(label.id);
     let name = format!("{}.json", slug(&app.save_name));
     ui.label(
         RichText::new(craft_i18n::fmt(
@@ -1182,5 +1185,48 @@ mod tests {
             picked,
             "Esc for the dialog also cleared the selection behind it"
         );
+    }
+
+    // Each dialog's text field is named by the label above it, so a screen reader says what to
+    // type there rather than only the grey example text.
+    #[test]
+    fn dialog_text_fields_are_named_by_their_labels() {
+        use crate::ModalKind;
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT;
+
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        // Behind the dialogs: the top bar's title and the icon search.
+        let named = |h: &Harness<'_, App>, name: &str| {
+            h.query_all_by(|n| n.role() == Role::TextInput && n.label().as_deref() == Some(name))
+                .count()
+        };
+        assert!(named(&harness, tl!("Figure title")) > 0);
+        assert_eq!(named(&harness, tl!("Search the icon library")), 1);
+        for (kind, name) in [
+            (ModalKind::Save, tl!("File name")),
+            (ModalKind::Export, tl!("File name")),
+            // The New canvas dialog is left out: its "⌘Z" line has a glyph the test fonts
+            // lack. Its "Figure title" field is labelled the same way.
+        ] {
+            harness.state_mut().modal = Some(kind);
+            harness.run();
+            harness.run();
+            let field = harness
+                .query_all_by(|n| n.role() == Role::TextInput)
+                .find(|n| n.accesskit_node().labelled_by().next().is_some())
+                .unwrap_or_else(|| panic!("{kind:?}: no text field is named by a label"));
+            assert_eq!(
+                field.accesskit_node().label().as_deref(),
+                Some(name),
+                "{kind:?}: the field is not named by its label"
+            );
+            harness.state_mut().modal = None;
+            harness.run();
+            harness.run();
+        }
     }
 }
