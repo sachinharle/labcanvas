@@ -6,6 +6,7 @@ extern crate labcanvas;
 mod canvas;
 mod dialogs;
 mod panels;
+mod prefs;
 
 // The shared library's modules, under the paths the app's own modules use.
 use commands::{Command, ItemPatch};
@@ -216,6 +217,12 @@ pub struct App {
     pub text_zoom: f32,
     /// The canvas's area on screen last frame, for keyboard placement.
     pub canvas_rect: Option<egui::Rect>,
+    /// The person's display choices, saved between runs.
+    pub prefs: craft_settings::SettingsStore<prefs::Prefs>,
+    /// The desktop's display preferences, which apply where the person has made no choice.
+    pub system: prefs::System,
+    /// `system`'s generation when its preferences were last applied.
+    system_seen: u64,
 }
 
 impl App {
@@ -234,7 +241,21 @@ impl App {
                 None
             }
         };
-        Self {
+        // The screenshot mode and tests neither read nor change a person's settings or follow
+        // the desktop, so their pictures and results don't depend on the machine.
+        let (store, system) = if shot.is_some() || cfg!(test) {
+            (
+                prefs::open(craft_settings::Location::Memory),
+                prefs::System::none(),
+            )
+        } else {
+            let ctx = cc.egui_ctx.clone();
+            (
+                prefs::open(craft_settings::Location::Auto),
+                prefs::System::watch(move || ctx.request_repaint()),
+            )
+        };
+        let mut app = Self {
             doc,
             sel: None,
             tool: Tool::Select,
@@ -279,7 +300,42 @@ impl App {
             show_toolbar_tip: true,
             text_zoom: 1.0,
             canvas_rect: None,
+            system_seen: system.generation(),
+            prefs: store,
+            system,
+        };
+        app.apply_display(&cc.egui_ctx, true);
+        app
+    }
+
+    /// Set contrast and text size from the person's saved choices, or the desktop's where they
+    /// made none. At start-up it only ever switches high contrast on, as a fresh process starts
+    /// with it off.
+    fn apply_display(&mut self, ctx: &egui::Context, startup: bool) {
+        let chosen = &self.prefs.get().display;
+        let hc = prefs::contrast(chosen.high_contrast, self.system.contrast());
+        if hc != theme::high_contrast() && (hc || !startup) {
+            theme::set_high_contrast(ctx, hc);
         }
+        let size = prefs::text_size(chosen.text_size, self.system.text_size());
+        ctx.set_zoom_factor(size);
+        // Not the person's change: neither announced nor saved as their choice.
+        self.text_zoom = size;
+    }
+
+    /// Save the person's display choices. One that matches what the desktop asks for is saved
+    /// as no choice, so the app goes on following the desktop.
+    fn choose_display(&mut self, high_contrast: Option<bool>, text_size: Option<f32>) {
+        let (system_hc, system_size) = (self.system.contrast(), self.system.text_size());
+        self.prefs.update(|p| {
+            if let Some(hc) = high_contrast {
+                p.display.high_contrast = (hc != prefs::contrast(None, system_hc)).then_some(hc);
+            }
+            if let Some(size) = text_size {
+                let follows = (size - prefs::text_size(None, system_size)).abs() < 0.001;
+                p.display.text_size = (!follows).then_some(size);
+            }
+        });
     }
 
     pub fn now(&self, ctx: &egui::Context) -> f64 {
@@ -551,6 +607,7 @@ impl App {
             let mut hc = theme::high_contrast();
             if ui.checkbox(&mut hc, tl!("High contrast")).changed() {
                 theme::set_high_contrast(&ctx, hc);
+                self.choose_display(Some(hc), None);
                 let msg = if hc {
                     tl!("High contrast on")
                 } else {
@@ -586,7 +643,8 @@ impl App {
                 )
                 .clicked()
             {
-                ctx.set_zoom_factor(1.0);
+                // Back to the desktop's text size, or 100% where it says none.
+                ctx.set_zoom_factor(prefs::text_size(None, self.system.text_size()));
             }
         });
     }
@@ -596,6 +654,7 @@ impl App {
         let zoom = ctx.zoom_factor();
         if (zoom - self.text_zoom).abs() > 0.001 {
             self.text_zoom = zoom;
+            self.choose_display(None, Some(zoom));
             let msg = craft_i18n::fmt(
                 tl!("Text size {n}%"),
                 &[("n", &format!("{:.0}", zoom * 100.0))],
@@ -951,11 +1010,26 @@ fn first_line(s: &str) -> String {
 }
 
 impl eframe::App for App {
+    fn on_exit(&mut self) {
+        if let Err(e) = self.prefs.flush() {
+            eprintln!("display settings not saved: {e}");
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.clock = self.now(&ctx);
         self.handle_shortcuts(&ctx);
         self.announce_text_size(&ctx);
+        if self.system.generation() != self.system_seen {
+            self.system_seen = self.system.generation();
+            self.apply_display(&ctx, false);
+        }
+        // Save changed choices once they settle, waking for it if nothing else does.
+        let now = Instant::now();
+        if let Some(due) = self.prefs.tick(now).next_deadline {
+            ctx.request_repaint_after(due.saturating_duration_since(now));
+        }
         self.top_bar(ui);
         self.status_bar(ui);
         panels::library_panel(self, ui);
@@ -1061,10 +1135,20 @@ mod display_tests {
     use egui_kittest::kittest::Queryable;
     use egui_kittest::Harness;
 
+    /// High contrast is one switch for the whole process, so tests that flip it take turns.
+    static HIGH_CONTRAST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn high_contrast_turn() -> std::sync::MutexGuard<'static, ()> {
+        HIGH_CONTRAST
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     // From the keyboard alone, a person can switch to high contrast and make the text larger,
     // and each change is said out loud.
     #[test]
     fn display_menu_and_keys_switch_contrast_and_text_size_and_say_so() {
+        let _turn = high_contrast_turn();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1440.0, 900.0))
             .build_eframe(|cc| App::new(cc, None));
@@ -1094,6 +1178,72 @@ mod display_tests {
             harness.query_all_by_label(&said).count() > 0,
             "the new text size was not announced"
         );
+    }
+
+    // The desktop's preferences apply until the person chooses otherwise; a choice is saved,
+    // and one that matches the desktop again, or Reset text size, goes back to following it.
+    #[test]
+    fn display_choices_are_saved_and_the_desktop_fills_the_rest() {
+        let _turn = high_contrast_turn();
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run();
+        let ctx = harness.ctx.clone();
+        let chosen = |h: &Harness<'_, App>| h.state().prefs.get().display.clone();
+
+        // A high-contrast desktop with large text.
+        harness.state_mut().system = prefs::System::fixed(Some(true), Some(1.25));
+        harness.state_mut().apply_display(&ctx, false);
+        harness.run();
+        assert!(
+            theme::high_contrast(),
+            "the desktop's high contrast was not followed"
+        );
+        assert_eq!(
+            ctx.zoom_factor(),
+            1.25,
+            "the desktop's text size was not followed"
+        );
+        assert_eq!(chosen(&harness), prefs::Display::default());
+
+        // Unticking High contrast is a choice, and it is saved.
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        harness.get_by_label(tl!("High contrast")).focus();
+        harness.run();
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        let off = !theme::high_contrast();
+        let saved = chosen(&harness).high_contrast;
+        // Ticking it again matches the desktop, so the app goes back to following it.
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        let back = chosen(&harness).high_contrast;
+        theme::set_high_contrast(&ctx, false);
+        assert!(off, "the High contrast box did not switch the palette off");
+        assert_eq!(saved, Some(false), "unticking High contrast was not saved");
+        assert_eq!(back, None, "matching the desktop again did not follow it");
+
+        // Larger text is saved; Reset text size goes back to the desktop's size.
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Plus);
+        harness.run();
+        let zoom = ctx.zoom_factor();
+        assert!(zoom > 1.25);
+        assert_eq!(chosen(&harness).text_size, Some(zoom));
+        // A menu button with shortcut text is named with the shortcut after its label.
+        harness
+            .query_by(|n| {
+                n.label()
+                    .is_some_and(|l| l.starts_with(tl!("Reset text size")))
+            })
+            .expect("the Display menu is still open")
+            .click();
+        harness.run();
+        assert_eq!(ctx.zoom_factor(), 1.25);
+        assert_eq!(chosen(&harness).text_size, None);
     }
 }
 

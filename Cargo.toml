@@ -17,7 +17,13 @@ winit = "0.30"
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
 craft-jsonrpc = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
 craft-mcp = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
 log = "0.4"
+
+# The desktop's contrast and text-size preferences, which only Linux and the BSDs report through
+# craft-platform today (the XDG Settings portal).
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+craft-platform = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd", default-features = false, features = ["appearance"] }
 
 [build-dependencies]
 craft-i18n-build = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
