@@ -194,6 +194,9 @@ pub struct App {
     pub editing_text: Option<u64>,
     pub focus_text_field: bool,
     pub toast: Option<(String, f64)>,
+    /// What the last keyboard move, resize or turn did to the item with this id, said in the
+    /// status bar while that item stays selected.
+    pub edit_note: Option<(u64, String)>,
     /// The input time of the current frame, for notices raised outside a widget.
     pub clock: f64,
     pub modal: Option<ModalKind>,
@@ -255,6 +258,7 @@ impl App {
             editing_text: None,
             focus_text_field: false,
             toast: None,
+            edit_note: None,
             clock: 0.0,
             modal: None,
             modal_open: false,
@@ -317,6 +321,9 @@ impl App {
     }
 
     pub fn push_undo(&mut self) {
+        // Any edit makes the last keyboard edit's note out of date; a keyboard edit sets a new
+        // one after this.
+        self.edit_note = None;
         self.undo.push(self.doc.clone());
         if self.undo.len() > 80 {
             self.undo.remove(0);
@@ -486,6 +493,7 @@ impl App {
                 };
                 self.push_undo();
                 self.update(id, set);
+                self.note_edit(id, if alt { Edit::Resize } else { Edit::Move });
             }
         }
         let mut turn = 0.0;
@@ -507,6 +515,7 @@ impl App {
                         ..Default::default()
                     },
                 );
+                self.note_edit(id, Edit::Turn);
             }
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Enter))
@@ -541,6 +550,32 @@ impl App {
         if tool_key(egui::Key::H) {
             self.tool = Tool::Pan;
         }
+    }
+
+    /// Say in the status bar what a keyboard edit did, since the item's new place, size or
+    /// angle is otherwise only seen (house rule 21).
+    fn note_edit(&mut self, id: u64, edit: Edit) {
+        let Some(item) = self.doc.find(id) else {
+            return;
+        };
+        let n = |v: f32| format!("{v:.0}");
+        let note = match (edit, &item.kind) {
+            (Edit::Move, _) => craft_i18n::fmt(
+                tl!("Moved to {x}, {y}"),
+                &[("x", &n(item.cx)), ("y", &n(item.cy))],
+            ),
+            (Edit::Resize, ItemKind::Text { size, .. }) => {
+                craft_i18n::fmt(tl!("Font size {n}"), &[("n", &n(*size))])
+            }
+            (Edit::Resize, _) => craft_i18n::fmt(
+                tl!("Resized to {w} by {h} px"),
+                &[("w", &n(item.w)), ("h", &n(item.h))],
+            ),
+            (Edit::Turn, _) => {
+                craft_i18n::fmt(tl!("Turned to {angle}°"), &[("angle", &n(item.rot))])
+            }
+        };
+        self.edit_note = Some((id, note));
     }
 
     /// High contrast and text size (house rule 21). Text size is egui's zoom, which also follows
@@ -800,6 +835,24 @@ impl App {
                         self.tool.hint().to_string()
                     };
                     ui.label(egui::RichText::new(hint).size(11.0).color(theme::subtle()));
+                    // The last keyboard edit, read out without moving focus (house rule 21).
+                    if self
+                        .edit_note
+                        .as_ref()
+                        .is_some_and(|(id, _)| self.sel != Some(*id))
+                    {
+                        self.edit_note = None;
+                    }
+                    if let Some((_, note)) = &self.edit_note {
+                        let label = ui.label(
+                            egui::RichText::new(format!("· {note}"))
+                                .size(11.0)
+                                .color(theme::text()),
+                        );
+                        ui.ctx().accesskit_node_builder(label.id, |node| {
+                            node.set_live(egui::accesskit::Live::Polite);
+                        });
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
@@ -928,6 +981,14 @@ impl App {
 }
 
 /// The smallest width or height Alt with the arrow keys shrinks an item to.
+/// A keyboard edit `App::note_edit` says out loud.
+#[derive(Clone, Copy)]
+enum Edit {
+    Move,
+    Resize,
+    Turn,
+}
+
 const MIN_KEY_SIZE: f32 = 4.0;
 
 /// An angle turned by `by` degrees, kept within -180 to 180 like the inspector's field.
@@ -1153,5 +1214,58 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // A keyboard move, resize or turn is said in the status bar, politely and without moving
+    // focus, and the note goes when the item is deselected.
+    #[test]
+    fn keyboard_edits_are_said_in_the_status_bar() {
+        use egui::accesskit::{Live, Role};
+
+        let mut harness = harness();
+        harness.run();
+        let id = harness
+            .state()
+            .doc
+            .items
+            .iter()
+            .find(|i| matches!(i.kind, ItemKind::Icon { .. }))
+            .map(|i| i.id)
+            .expect("the starter figure has an icon");
+        harness.state_mut().sel = Some(id);
+        harness.run();
+        let note = |h: &Harness<'_, App>| {
+            h.query_all_by(|n| n.role() == Role::Label)
+                .find(|n| n.accesskit_node().live() == Live::Polite)
+                .and_then(|n| n.accesskit_node().value())
+        };
+        let item = |h: &Harness<'_, App>| h.state().doc.find(id).cloned().unwrap();
+        let n = |v: f32| format!("{v:.0}");
+
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        let it = item(&harness);
+        assert_eq!(
+            note(&harness),
+            Some(format!("· Moved to {}, {}", n(it.cx), n(it.cy)))
+        );
+
+        harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowRight);
+        harness.run();
+        let it = item(&harness);
+        assert_eq!(
+            note(&harness),
+            Some(format!("· Resized to {} by {} px", n(it.w), n(it.h)))
+        );
+
+        harness.key_press(egui::Key::CloseBracket);
+        harness.run();
+        let it = item(&harness);
+        assert_eq!(note(&harness), Some(format!("· Turned to {}°", n(it.rot))));
+
+        harness.key_press(egui::Key::Escape);
+        harness.run();
+        assert_eq!(harness.state().sel, None);
+        assert_eq!(note(&harness), None, "the note outlived the selection");
     }
 }
