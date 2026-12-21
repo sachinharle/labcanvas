@@ -216,6 +216,9 @@ pub struct App {
     pub font_error: Option<String>,
     pub search: String,
     pub category: Option<&'static str>,
+    /// The library icon that Tab reaches: the grid is one Tab stop and the arrow keys move
+    /// this cursor between icons.
+    pub lib_cursor: usize,
     pub tab: LibTab,
     pub editing_text: Option<u64>,
     pub focus_text_field: bool,
@@ -300,6 +303,7 @@ impl App {
             font_error: None,
             search: String::new(),
             category: None,
+            lib_cursor: 0,
             tab: LibTab::Icons,
             editing_text: None,
             focus_text_field: false,
@@ -1441,6 +1445,78 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // The library grid is one Tab stop: Tab reaches one icon and the next Tab leaves the
+    // grid, the arrow keys move focus between icons, and every icon stays a named button a
+    // screen reader can reach.
+    #[test]
+    fn library_grid_is_one_tab_stop_that_arrows_move_through() {
+        use egui::accesskit::Role;
+
+        let mut harness = harness();
+        harness.run();
+        let defs: Vec<&str> = harness
+            .state()
+            .icons
+            .defs()
+            .iter()
+            .map(|d| d.title)
+            .collect();
+        let (first, second, fourth) = (tl!(defs[0]), tl!(defs[1]), tl!(defs[3]));
+        let tiles = harness
+            .query_all_by(|n| {
+                n.role() == Role::Button
+                    && defs.iter().any(|d| n.label().as_deref() == Some(tl!(*d)))
+            })
+            .count();
+        assert_eq!(
+            tiles,
+            defs.len(),
+            "not every library icon is a named button"
+        );
+
+        let focused = |h: &Harness<'_, App>| {
+            h.query_by(|n| n.is_focused())
+                .and_then(|n| n.accesskit_node().label())
+        };
+        harness.get_by_label(tl!("Search the icon library")).focus();
+        harness.run();
+        // Tab moves through the category chips to the grid; count how far.
+        let mut presses = 0;
+        while focused(&harness).as_deref() != Some(first) {
+            harness.key_press(egui::Key::Tab);
+            harness.run();
+            presses += 1;
+            assert!(presses < 40, "Tab never reached the first library icon");
+        }
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        harness.run();
+        assert_eq!(
+            focused(&harness).as_deref(),
+            Some(second),
+            "ArrowRight did not move to the next icon"
+        );
+        harness.key_press(egui::Key::ArrowDown);
+        harness.run();
+        harness.run();
+        assert_eq!(
+            focused(&harness).as_deref(),
+            Some(tl!(defs[4])),
+            "ArrowDown did not move one row down"
+        );
+        harness.key_press(egui::Key::ArrowLeft);
+        harness.run();
+        harness.run();
+        assert_eq!(focused(&harness).as_deref(), Some(fourth));
+        harness.key_press(egui::Key::Tab);
+        harness.run();
+        let after = focused(&harness);
+        assert!(
+            !defs.iter().any(|d| after.as_deref() == Some(tl!(*d))),
+            "Tab moved to another library icon, {after:?}, instead of leaving the grid"
+        );
     }
 
     // Single-key shortcuts can be turned off (WCAG 2.1.4). Off, a letter or ] alone does

@@ -224,27 +224,113 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         .show(ui, |ui| {
             let gap = 6.0;
             let tile = ((available - gap * 2.0) / 3.0).floor().max(60.0);
+            // The grid is one Tab stop: only the icon under the cursor takes focus, and the
+            // arrow keys move the cursor, so Tab gets past 241 icons in one press.
+            app.lib_cursor = app.lib_cursor.min(defs.len() - 1);
+            let mut moved = None;
             let mut first = true;
-            for chunk in defs.chunks(3) {
+            for (row, chunk) in defs.chunks(LIB_COLUMNS).enumerate() {
                 if !first {
                     ui.add_space(gap);
                 }
                 first = false;
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = gap;
-                    for def in chunk {
-                        icon_tile(app, ui, ctx, def, tile);
+                    for (col, def) in chunk.iter().enumerate() {
+                        let index = row * LIB_COLUMNS + col;
+                        if let Some(to) = icon_tile(app, ui, ctx, def, tile, index, defs.len()) {
+                            moved = Some(to);
+                        }
                     }
                 });
+            }
+            if let Some(to) = moved {
+                app.lib_cursor = to;
+                ui.memory_mut(|m| m.request_focus(lib_tile_id(defs[to].key)));
             }
             ui.add_space(6.0);
         });
 }
 
-fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDef, w: f32) {
+/// Icons per row in the library grid.
+const LIB_COLUMNS: usize = 3;
+
+/// The id of a library icon's tile, the same every frame so focus can move to it.
+pub fn lib_tile_id(key: &str) -> egui::Id {
+    egui::Id::unique(("library_tile", key))
+}
+
+/// Where an arrow key moves the library cursor from `index` in a grid of `len` icons.
+fn lib_step(index: usize, len: usize, key: egui::Key) -> Option<usize> {
+    let to = match key {
+        egui::Key::ArrowLeft => index.checked_sub(1)?,
+        egui::Key::ArrowRight => index + 1,
+        egui::Key::ArrowUp => index.checked_sub(LIB_COLUMNS)?,
+        egui::Key::ArrowDown => index + LIB_COLUMNS,
+        egui::Key::Home => 0,
+        egui::Key::End => len - 1,
+        _ => return None,
+    };
+    (to < len && to != index).then_some(to)
+}
+
+/// Draws one library icon and returns where the cursor should move, if an arrow key or a
+/// screen reader moved it.
+fn icon_tile(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    def: &IconDef,
+    w: f32,
+    index: usize,
+    len: usize,
+) -> Option<usize> {
     let size = Vec2::new(w, w + 16.0);
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let id = lib_tile_id(def.key);
+    let current = app.lib_cursor == index;
+    // A screen reader can still move to any icon: a focus request there moves the cursor.
+    let asked = ui.input(|i| i.has_accesskit_action_request(id, egui::accesskit::Action::Focus));
+    let sense = if current || asked {
+        Sense::click()
+    } else {
+        Sense::CLICK
+    };
+    let resp = ui.interact(rect, id, sense);
     theme::describe(ui, &resp, egui::Role::Button, tl!(def.title), None);
+    if !current {
+        ui.ctx().accesskit_node_builder(id, |node| {
+            node.add_action(egui::accesskit::Action::Focus);
+        });
+    }
+    let mut moved = (asked && !current).then_some(index);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
+    if resp.has_focus() {
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            )
+        });
+        for key in [
+            egui::Key::ArrowLeft,
+            egui::Key::ArrowRight,
+            egui::Key::ArrowUp,
+            egui::Key::ArrowDown,
+            egui::Key::Home,
+            egui::Key::End,
+        ] {
+            if ui.input(|i| i.key_pressed(key)) {
+                moved = lib_step(index, len, key).or(moved);
+            }
+        }
+    }
     let hovered = resp.hovered();
     ui.painter().rect_filled(
         rect,
@@ -308,6 +394,7 @@ fn icon_tile(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, def: &IconDe
     if resp.clicked() {
         add_icon(app, ctx, def.key);
     }
+    moved
 }
 
 fn add_icon(app: &mut App, ctx: &egui::Context, key: &str) {
