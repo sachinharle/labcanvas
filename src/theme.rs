@@ -317,6 +317,11 @@ pub fn describe(
         info.selected = selected;
         info
     });
+    focus_ring(ui, resp);
+}
+
+/// Draws the focus ring around a control that has keyboard focus (WCAG 2.4.7).
+pub fn focus_ring(ui: &egui::Ui, resp: &egui::Response) {
     if resp.has_focus() {
         ui.painter().rect_stroke(
             resp.rect.expand(2.0),
@@ -325,6 +330,19 @@ pub fn describe(
             egui::StrokeKind::Outside,
         );
     }
+}
+
+/// Adds a button with no frame, which egui draws the same with and without focus, and gives
+/// it the focus ring.
+pub fn flat(ui: &mut egui::Ui, button: egui::Button<'_>) -> egui::Response {
+    flat_enabled(ui, true, button)
+}
+
+/// [`flat`], enabled or not.
+pub fn flat_enabled(ui: &mut egui::Ui, enabled: bool, button: egui::Button<'_>) -> egui::Response {
+    let resp = ui.add_enabled(enabled, button.frame(false));
+    focus_ring(ui, &resp);
+    resp
 }
 
 #[cfg(test)]
@@ -400,6 +418,31 @@ mod tests {
                 assert!(c >= 3.0, "{edge_name} on {bg_name} is {c:.2}:1");
             }
         }
+    }
+
+    // A button with no frame looks the same focused or not unless it draws the focus ring,
+    // so `flat` draws it when Tab reaches the button and not before (WCAG 2.4.7).
+    #[test]
+    fn flat_button_shows_a_focus_ring_when_focused() {
+        use egui_kittest::Harness;
+
+        let mut harness = Harness::new_ui(|ui| {
+            flat(ui, egui::Button::new("Undo"));
+        });
+        let ring = |h: &Harness<'_>| {
+            h.output().shapes.iter().any(|c| {
+                matches!(&c.shape, egui::Shape::Rect(r)
+                    if r.stroke.width == 2.0 && r.stroke.color == accent())
+            })
+        };
+        harness.run();
+        assert!(
+            !ring(&harness),
+            "the ring shows before the button has focus"
+        );
+        harness.key_press(egui::Key::Tab);
+        harness.run();
+        assert!(ring(&harness), "no focus ring on the focused flat button");
     }
 
     // A hand-drawn control is reached by Tab, says what it is, and Space works it.
