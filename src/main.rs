@@ -932,6 +932,8 @@ impl App {
                             .add(
                                 egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
                             )
+                            // A screen reader would say "question mark".
+                            .accessible_name(tl!("Quick start and shortcuts"))
                             .on_hover_text(tl!("Quick start and shortcuts"))
                             .clicked()
                         {
@@ -1005,6 +1007,8 @@ impl App {
                             .add(
                                 egui::Button::new(egui::RichText::new("+").size(13.0)).frame(false),
                             )
+                            .accessible_name(tl!("Zoom in"))
+                            .on_hover_text(tl!("Zoom in"))
                             .clicked()
                         {
                             self.zoom = (self.zoom * 1.2).min(4.0);
@@ -1018,6 +1022,8 @@ impl App {
                             .add(
                                 egui::Button::new(egui::RichText::new("−").size(13.0)).frame(false),
                             )
+                            .accessible_name(tl!("Zoom out"))
+                            .on_hover_text(tl!("Zoom out"))
                             .clicked()
                         {
                             self.zoom = (self.zoom / 1.2).max(0.1);
@@ -1460,6 +1466,49 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // A button that shows only a glyph is named for what it does, not by the glyph, which a
+    // screen reader would read as "question mark", "plus" or "minus".
+    #[test]
+    fn glyph_buttons_are_named_for_what_they_do() {
+        use egui::accesskit::Role;
+
+        let mut harness = harness();
+        harness.run();
+        for glyph in ["?", "+", "−"] {
+            assert!(
+                harness
+                    .query_all_by(
+                        |n| n.role() == Role::Button && n.label().as_deref() == Some(glyph)
+                    )
+                    .next()
+                    .is_none(),
+                "a button is named {glyph:?}"
+            );
+        }
+        let zoom = harness.state().zoom;
+        harness
+            .get_by_role_and_label(Role::Button, tl!("Zoom in"))
+            .click();
+        harness.run();
+        assert!(harness.state().zoom > zoom, "Zoom in did not zoom in");
+        harness
+            .get_by_role_and_label(Role::Button, tl!("Zoom out"))
+            .click();
+        harness.run();
+        assert!(
+            (harness.state().zoom - zoom).abs() < 1e-4,
+            "Zoom out did not zoom back out"
+        );
+        harness
+            .get_by_role_and_label(Role::Button, tl!("Quick start and shortcuts"))
+            .click();
+        harness.run();
+        assert!(
+            matches!(harness.state().modal, Some(ModalKind::Help)),
+            "the Quick start button did not open the dialog"
+        );
     }
 
     // Single-key shortcuts can be turned off (WCAG 2.1.4). Off, a letter or ] alone does
