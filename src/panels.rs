@@ -71,11 +71,11 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
                         .color(theme::muted()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new(tl!("Credits")).size(9.5)).frame(false),
-                        )
-                        .clicked()
+                    if theme::flat(
+                        ui,
+                        egui::Button::new(RichText::new(tl!("Credits")).size(9.5)),
+                    )
+                    .clicked()
                     {
                         app.modal = Some(ModalKind::Credits);
                     }
@@ -143,8 +143,7 @@ fn icons_tab(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         )
         .accessible_name(tl!("Search the icon library"));
         if !search.is_empty()
-            && ui
-                .add(egui::Button::new(RichText::new("✕").size(10.0)).frame(false))
+            && theme::flat(ui, egui::Button::new(RichText::new("✕").size(10.0)))
                 .accessible_name(tl!("Clear search"))
                 .clicked()
         {
@@ -690,11 +689,7 @@ pub fn inspector_panel(app: &mut App, root: &mut egui::Ui) {
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if app.sel.is_some()
-                        && ui
-                            .add(
-                                egui::Button::new(RichText::new(tl!("Done")).size(10.0))
-                                    .frame(false),
-                            )
+                        && theme::flat(ui, egui::Button::new(RichText::new(tl!("Done")).size(10.0)))
                             .on_hover_text(tl!("Deselect (Esc)"))
                             .clicked()
                     {
@@ -1045,10 +1040,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                     },
                 );
             }
-            if ui
-                .add(egui::Button::new(RichText::new("0°").size(9.0)).frame(false))
-                .clicked()
-            {
+            if theme::flat(ui, egui::Button::new(RichText::new("0°").size(9.0))).clicked() {
                 app.change_prop("rot", now);
                 app.update(
                     id,
@@ -1407,9 +1399,11 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         },
                     );
                 }
-                if ui
-                    .add(egui::Button::new(RichText::new(tl!("Straight")).size(9.0)).frame(false))
-                    .clicked()
+                if theme::flat(
+                    ui,
+                    egui::Button::new(RichText::new(tl!("Straight")).size(9.0)),
+                )
+                .clicked()
                 {
                     app.change_prop("curve", now);
                     app.update(
