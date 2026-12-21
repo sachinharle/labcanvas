@@ -216,6 +216,9 @@ pub struct App {
     pub font_error: Option<String>,
     pub search: String,
     pub category: Option<&'static str>,
+    /// The library icon that Tab reaches: the grid is one Tab stop and the arrow keys move
+    /// this cursor between icons.
+    pub lib_cursor: usize,
     pub tab: LibTab,
     pub editing_text: Option<u64>,
     pub focus_text_field: bool,
@@ -300,6 +303,7 @@ impl App {
             font_error: None,
             search: String::new(),
             category: None,
+            lib_cursor: 0,
             tab: LibTab::Icons,
             editing_text: None,
             focus_text_field: false,
@@ -839,17 +843,16 @@ impl App {
                     {
                         self.open_new_canvas();
                     }
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new(tl!("Templates"))
-                                    .size(12.0)
-                                    .color(theme::subtle()),
-                            )
-                            .frame(false),
-                        )
-                        .on_hover_text(tl!("Browse ready-made layouts"))
-                        .clicked()
+                    if theme::flat(
+                        ui,
+                        egui::Button::new(
+                            egui::RichText::new(tl!("Templates"))
+                                .size(12.0)
+                                .color(theme::subtle()),
+                        ),
+                    )
+                    .on_hover_text(tl!("Browse ready-made layouts"))
+                    .clicked()
                     {
                         self.modal = Some(ModalKind::Templates);
                     }
@@ -869,74 +872,63 @@ impl App {
                         ui.add_space(2.0);
                         let can_redo = !self.redo.is_empty();
                         let can_undo = !self.undo.is_empty();
-                        if ui
-                            .add_enabled(
-                                can_redo,
-                                egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5))
-                                    .frame(false),
-                            )
-                            .on_hover_text(craft_i18n::fmt(
-                                tl!("Redo ({keys})"),
-                                &[(
-                                    "keys",
-                                    &shortcut_text(
-                                        ui.ctx(),
-                                        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                                        egui::Key::Z,
-                                    ),
-                                )],
-                            ))
-                            .clicked()
+                        if theme::flat_enabled(
+                            ui,
+                            can_redo,
+                            egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5)),
+                        )
+                        .on_hover_text(craft_i18n::fmt(
+                            tl!("Redo ({keys})"),
+                            &[(
+                                "keys",
+                                &shortcut_text(
+                                    ui.ctx(),
+                                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                                    egui::Key::Z,
+                                ),
+                            )],
+                        ))
+                        .clicked()
                         {
                             self.redo();
                         }
-                        if ui
-                            .add_enabled(
-                                can_undo,
-                                egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5))
-                                    .frame(false),
-                            )
-                            .on_hover_text(craft_i18n::fmt(
-                                tl!("Undo ({keys})"),
-                                &[(
-                                    "keys",
-                                    &shortcut_text(
-                                        ui.ctx(),
-                                        egui::Modifiers::COMMAND,
-                                        egui::Key::Z,
-                                    ),
-                                )],
-                            ))
-                            .clicked()
+                        if theme::flat_enabled(
+                            ui,
+                            can_undo,
+                            egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5)),
+                        )
+                        .on_hover_text(craft_i18n::fmt(
+                            tl!("Undo ({keys})"),
+                            &[(
+                                "keys",
+                                &shortcut_text(ui.ctx(), egui::Modifiers::COMMAND, egui::Key::Z),
+                            )],
+                        ))
+                        .clicked()
                         {
                             self.undo();
                         }
                         ui.add_space(2.0);
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tl!("Save")).size(12.5))
-                                    .frame(false),
-                            )
-                            .on_hover_text(tl!("Save the figure as a project file"))
-                            .clicked()
+                        if theme::flat(
+                            ui,
+                            egui::Button::new(egui::RichText::new(tl!("Save")).size(12.5)),
+                        )
+                        .on_hover_text(tl!("Save the figure as a project file"))
+                        .clicked()
                         {
                             self.modal = Some(ModalKind::Save);
                         }
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tl!("Open")).size(12.5))
-                                    .frame(false),
-                            )
-                            .clicked()
+                        if theme::flat(
+                            ui,
+                            egui::Button::new(egui::RichText::new(tl!("Open")).size(12.5)),
+                        )
+                        .clicked()
                         {
                             self.open_projects();
                             self.modal = Some(ModalKind::Open);
                         }
                         self.display_menu(ui);
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
-                            )
+                        if theme::flat(ui, egui::Button::new(egui::RichText::new("?").size(14.0)))
                             .on_hover_text(tl!("Quick start and shortcuts"))
                             .clicked()
                         {
@@ -997,19 +989,15 @@ impl App {
                         });
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tl!("Fit")).size(11.0))
-                                    .frame(false),
-                            )
-                            .clicked()
+                        if theme::flat(
+                            ui,
+                            egui::Button::new(egui::RichText::new(tl!("Fit")).size(11.0)),
+                        )
+                        .clicked()
                         {
                             self.need_fit = true;
                         }
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new("+").size(13.0)).frame(false),
-                            )
+                        if theme::flat(ui, egui::Button::new(egui::RichText::new("+").size(13.0)))
                             .clicked()
                         {
                             self.zoom = (self.zoom * 1.2).min(4.0);
@@ -1019,10 +1007,7 @@ impl App {
                                 .size(11.0)
                                 .color(theme::subtle()),
                         );
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new("−").size(13.0)).frame(false),
-                            )
+                        if theme::flat(ui, egui::Button::new(egui::RichText::new("−").size(13.0)))
                             .clicked()
                         {
                             self.zoom = (self.zoom / 1.2).max(0.1);
@@ -1521,6 +1506,78 @@ mod tests {
             harness.state().tool,
             Tool::Rect,
             "a letter typed in a text field picked a tool"
+        );
+    }
+
+    // The library grid is one Tab stop: Tab reaches one icon and the next Tab leaves the
+    // grid, the arrow keys move focus between icons, and every icon stays a named button a
+    // screen reader can reach.
+    #[test]
+    fn library_grid_is_one_tab_stop_that_arrows_move_through() {
+        use egui::accesskit::Role;
+
+        let mut harness = harness();
+        harness.run();
+        let defs: Vec<&str> = harness
+            .state()
+            .icons
+            .defs()
+            .iter()
+            .map(|d| d.title)
+            .collect();
+        let (first, second, fourth) = (tl!(defs[0]), tl!(defs[1]), tl!(defs[3]));
+        let tiles = harness
+            .query_all_by(|n| {
+                n.role() == Role::Button
+                    && defs.iter().any(|d| n.label().as_deref() == Some(tl!(*d)))
+            })
+            .count();
+        assert_eq!(
+            tiles,
+            defs.len(),
+            "not every library icon is a named button"
+        );
+
+        let focused = |h: &Harness<'_, App>| {
+            h.query_by(|n| n.is_focused())
+                .and_then(|n| n.accesskit_node().label())
+        };
+        harness.get_by_label(tl!("Search the icon library")).focus();
+        harness.run();
+        // Tab moves through the category chips to the grid; count how far.
+        let mut presses = 0;
+        while focused(&harness).as_deref() != Some(first) {
+            harness.key_press(egui::Key::Tab);
+            harness.run();
+            presses += 1;
+            assert!(presses < 40, "Tab never reached the first library icon");
+        }
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        harness.run();
+        assert_eq!(
+            focused(&harness).as_deref(),
+            Some(second),
+            "ArrowRight did not move to the next icon"
+        );
+        harness.key_press(egui::Key::ArrowDown);
+        harness.run();
+        harness.run();
+        assert_eq!(
+            focused(&harness).as_deref(),
+            Some(tl!(defs[4])),
+            "ArrowDown did not move one row down"
+        );
+        harness.key_press(egui::Key::ArrowLeft);
+        harness.run();
+        harness.run();
+        assert_eq!(focused(&harness).as_deref(), Some(fourth));
+        harness.key_press(egui::Key::Tab);
+        harness.run();
+        let after = focused(&harness);
+        assert!(
+            !defs.iter().any(|d| after.as_deref() == Some(tl!(*d))),
+            "Tab moved to another library icon, {after:?}, instead of leaving the grid"
         );
     }
 
