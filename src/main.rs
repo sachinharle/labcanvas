@@ -496,16 +496,19 @@ impl App {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        // The editing keys work on the canvas and on a focused canvas item, not while another
-        // control has focus. An open dialog owns the keyboard: Esc closes it and nothing behind
-        // it changes.
+        // An open dialog owns the keyboard: Esc closes it and nothing behind it changes. A
+        // text field owns its keys too, Cmd/Ctrl+Z and the letters included. Any other focused
+        // control (a button, a toggle) keeps only the keys it uses itself: Enter and Space work
+        // it, the arrows and Tab move focus and Esc lets focus go. The rest of the shortcuts
+        // still work, so a keyboard user need not leave the control first.
         let focused = ctx.memory(|m| m.focused());
         let on_item = self
             .sel
             .is_some_and(|id| focused == Some(canvas::item_node_id(id)));
-        if self.modal.is_some() || (focused.is_some() && !on_item) {
+        if self.modal.is_some() || ctx.text_edit_focused() {
             return;
         }
+        let control = focused.is_some() && !on_item;
         let (cmd, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
         // A letter or [ and ] runs its shortcut alone, or with Alt when single-key shortcuts
         // are off (WCAG 2.1.4); never with Cmd/Ctrl, which belong to other shortcuts.
@@ -524,12 +527,14 @@ impl App {
         if cmd && ctx.input(|i| i.key_pressed(egui::Key::D)) {
             self.duplicate_selected();
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
+        if !control
+            && ctx
+                .input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
             && self.editing_text.is_none()
         {
             self.delete_selected();
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        if !control && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             if self.editing_text.is_some() {
                 self.editing_text = None;
             } else {
@@ -542,17 +547,16 @@ impl App {
         let alt = ctx.input(|i| i.modifiers.alt);
         let step = if shift { 10.0 } else { 1.0 };
         let mut arrows = Vec2::ZERO;
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
-            arrows.x -= 1.0;
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
-            arrows.x += 1.0;
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
-            arrows.y -= 1.0;
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
-            arrows.y += 1.0;
+        // On another control the arrows move focus; leave them to it.
+        for (key, by) in [
+            (egui::Key::ArrowLeft, Vec2::new(-1.0, 0.0)),
+            (egui::Key::ArrowRight, Vec2::new(1.0, 0.0)),
+            (egui::Key::ArrowUp, Vec2::new(0.0, -1.0)),
+            (egui::Key::ArrowDown, Vec2::new(0.0, 1.0)),
+        ] {
+            if !control && ctx.input(|i| i.key_pressed(key)) {
+                arrows += by;
+            }
         }
         if arrows != Vec2::ZERO && cmd {
             // Move the view the way the arrow points.
@@ -607,7 +611,8 @@ impl App {
                 self.note_edit(id, Edit::Turn);
             }
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Enter))
+        if !control
+            && ctx.input(|i| i.key_pressed(egui::Key::Enter))
             && self.editing_text.is_none()
             && !matches!(self.tool, Tool::Select | Tool::Pan)
         {
@@ -1445,6 +1450,63 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // A focused button keeps Enter, Space, the arrows, Esc and Delete for itself, but the
+    // other shortcuts still work from it; a text field keeps every key.
+    #[test]
+    fn shortcuts_work_while_a_button_has_focus_but_not_in_a_text_field() {
+        let mut harness = harness();
+        harness.run();
+        let (id, cx) = {
+            let app = harness.state();
+            let item = app.doc.items.first().expect("the starter figure has items");
+            (item.id, item.cx)
+        };
+        harness.state_mut().sel = Some(id);
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        let cx_of = |h: &Harness<'_, App>| h.state().doc.find(id).map(|i| i.cx);
+        assert_eq!(
+            cx_of(&harness),
+            Some(cx + 1.0),
+            "ArrowRight on the canvas did not move the item"
+        );
+
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        harness.run();
+        assert_eq!(
+            cx_of(&harness),
+            Some(cx),
+            "Cmd/Ctrl+Z did nothing while a button had focus"
+        );
+        harness.key_press(egui::Key::R);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "R did not pick the tool from a button"
+        );
+        harness.key_press(egui::Key::ArrowRight);
+        harness.key_press(egui::Key::Delete);
+        harness.run();
+        assert_eq!(
+            cx_of(&harness),
+            Some(cx),
+            "an arrow on a button moved the item"
+        );
+
+        harness.get_by_label(tl!("Search the icon library")).focus();
+        harness.run();
+        harness.key_press(egui::Key::V);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "a letter typed in a text field picked a tool"
+        );
     }
 
     // The library grid is one Tab stop: Tab reaches one icon and the next Tab leaves the
