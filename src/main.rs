@@ -216,6 +216,9 @@ pub struct App {
     pub font_error: Option<String>,
     pub search: String,
     pub category: Option<&'static str>,
+    /// The library icon that Tab reaches: the grid is one Tab stop and the arrow keys move
+    /// this cursor between icons.
+    pub lib_cursor: usize,
     pub tab: LibTab,
     pub editing_text: Option<u64>,
     pub focus_text_field: bool,
@@ -300,6 +303,7 @@ impl App {
             font_error: None,
             search: String::new(),
             category: None,
+            lib_cursor: 0,
             tab: LibTab::Icons,
             editing_text: None,
             focus_text_field: false,
@@ -492,16 +496,19 @@ impl App {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        // The editing keys work on the canvas and on a focused canvas item, not while another
-        // control has focus. An open dialog owns the keyboard: Esc closes it and nothing behind
-        // it changes.
+        // An open dialog owns the keyboard: Esc closes it and nothing behind it changes. A
+        // text field owns its keys too, Cmd/Ctrl+Z and the letters included. Any other focused
+        // control (a button, a toggle) keeps only the keys it uses itself: Enter and Space work
+        // it, the arrows and Tab move focus and Esc lets focus go. The rest of the shortcuts
+        // still work, so a keyboard user need not leave the control first.
         let focused = ctx.memory(|m| m.focused());
         let on_item = self
             .sel
             .is_some_and(|id| focused == Some(canvas::item_node_id(id)));
-        if self.modal.is_some() || (focused.is_some() && !on_item) {
+        if self.modal.is_some() || ctx.text_edit_focused() {
             return;
         }
+        let control = focused.is_some() && !on_item;
         let (cmd, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
         // A letter or [ and ] runs its shortcut alone, or with Alt when single-key shortcuts
         // are off (WCAG 2.1.4); never with Cmd/Ctrl, which belong to other shortcuts.
@@ -520,12 +527,14 @@ impl App {
         if cmd && ctx.input(|i| i.key_pressed(egui::Key::D)) {
             self.duplicate_selected();
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
+        if !control
+            && ctx
+                .input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
             && self.editing_text.is_none()
         {
             self.delete_selected();
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        if !control && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             if self.editing_text.is_some() {
                 self.editing_text = None;
             } else {
@@ -538,17 +547,16 @@ impl App {
         let alt = ctx.input(|i| i.modifiers.alt);
         let step = if shift { 10.0 } else { 1.0 };
         let mut arrows = Vec2::ZERO;
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
-            arrows.x -= 1.0;
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
-            arrows.x += 1.0;
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
-            arrows.y -= 1.0;
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
-            arrows.y += 1.0;
+        // On another control the arrows move focus; leave them to it.
+        for (key, by) in [
+            (egui::Key::ArrowLeft, Vec2::new(-1.0, 0.0)),
+            (egui::Key::ArrowRight, Vec2::new(1.0, 0.0)),
+            (egui::Key::ArrowUp, Vec2::new(0.0, -1.0)),
+            (egui::Key::ArrowDown, Vec2::new(0.0, 1.0)),
+        ] {
+            if !control && ctx.input(|i| i.key_pressed(key)) {
+                arrows += by;
+            }
         }
         if arrows != Vec2::ZERO && cmd {
             // Move the view the way the arrow points.
@@ -603,7 +611,8 @@ impl App {
                 self.note_edit(id, Edit::Turn);
             }
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Enter))
+        if !control
+            && ctx.input(|i| i.key_pressed(egui::Key::Enter))
             && self.editing_text.is_none()
             && !matches!(self.tool, Tool::Select | Tool::Pan)
         {
@@ -834,17 +843,16 @@ impl App {
                     {
                         self.open_new_canvas();
                     }
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new(tl!("Templates"))
-                                    .size(12.0)
-                                    .color(theme::subtle()),
-                            )
-                            .frame(false),
-                        )
-                        .on_hover_text(tl!("Browse ready-made layouts"))
-                        .clicked()
+                    if theme::flat(
+                        ui,
+                        egui::Button::new(
+                            egui::RichText::new(tl!("Templates"))
+                                .size(12.0)
+                                .color(theme::subtle()),
+                        ),
+                    )
+                    .on_hover_text(tl!("Browse ready-made layouts"))
+                    .clicked()
                     {
                         self.modal = Some(ModalKind::Templates);
                     }
@@ -864,74 +872,63 @@ impl App {
                         ui.add_space(2.0);
                         let can_redo = !self.redo.is_empty();
                         let can_undo = !self.undo.is_empty();
-                        if ui
-                            .add_enabled(
-                                can_redo,
-                                egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5))
-                                    .frame(false),
-                            )
-                            .on_hover_text(craft_i18n::fmt(
-                                tl!("Redo ({keys})"),
-                                &[(
-                                    "keys",
-                                    &shortcut_text(
-                                        ui.ctx(),
-                                        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                                        egui::Key::Z,
-                                    ),
-                                )],
-                            ))
-                            .clicked()
+                        if theme::flat_enabled(
+                            ui,
+                            can_redo,
+                            egui::Button::new(egui::RichText::new(tl!("Redo")).size(11.5)),
+                        )
+                        .on_hover_text(craft_i18n::fmt(
+                            tl!("Redo ({keys})"),
+                            &[(
+                                "keys",
+                                &shortcut_text(
+                                    ui.ctx(),
+                                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                                    egui::Key::Z,
+                                ),
+                            )],
+                        ))
+                        .clicked()
                         {
                             self.redo();
                         }
-                        if ui
-                            .add_enabled(
-                                can_undo,
-                                egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5))
-                                    .frame(false),
-                            )
-                            .on_hover_text(craft_i18n::fmt(
-                                tl!("Undo ({keys})"),
-                                &[(
-                                    "keys",
-                                    &shortcut_text(
-                                        ui.ctx(),
-                                        egui::Modifiers::COMMAND,
-                                        egui::Key::Z,
-                                    ),
-                                )],
-                            ))
-                            .clicked()
+                        if theme::flat_enabled(
+                            ui,
+                            can_undo,
+                            egui::Button::new(egui::RichText::new(tl!("Undo")).size(11.5)),
+                        )
+                        .on_hover_text(craft_i18n::fmt(
+                            tl!("Undo ({keys})"),
+                            &[(
+                                "keys",
+                                &shortcut_text(ui.ctx(), egui::Modifiers::COMMAND, egui::Key::Z),
+                            )],
+                        ))
+                        .clicked()
                         {
                             self.undo();
                         }
                         ui.add_space(2.0);
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tl!("Save")).size(12.5))
-                                    .frame(false),
-                            )
-                            .on_hover_text(tl!("Save the figure as a project file"))
-                            .clicked()
+                        if theme::flat(
+                            ui,
+                            egui::Button::new(egui::RichText::new(tl!("Save")).size(12.5)),
+                        )
+                        .on_hover_text(tl!("Save the figure as a project file"))
+                        .clicked()
                         {
                             self.modal = Some(ModalKind::Save);
                         }
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tl!("Open")).size(12.5))
-                                    .frame(false),
-                            )
-                            .clicked()
+                        if theme::flat(
+                            ui,
+                            egui::Button::new(egui::RichText::new(tl!("Open")).size(12.5)),
+                        )
+                        .clicked()
                         {
                             self.open_projects();
                             self.modal = Some(ModalKind::Open);
                         }
                         self.display_menu(ui);
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new("?").size(14.0)).frame(false),
-                            )
+                        if theme::flat(ui, egui::Button::new(egui::RichText::new("?").size(14.0)))
                             // A screen reader would say "question mark".
                             .accessible_name(tl!("Quick start and shortcuts"))
                             .on_hover_text(tl!("Quick start and shortcuts"))
@@ -994,19 +991,15 @@ impl App {
                         });
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tl!("Fit")).size(11.0))
-                                    .frame(false),
-                            )
-                            .clicked()
+                        if theme::flat(
+                            ui,
+                            egui::Button::new(egui::RichText::new(tl!("Fit")).size(11.0)),
+                        )
+                        .clicked()
                         {
                             self.need_fit = true;
                         }
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new("+").size(13.0)).frame(false),
-                            )
+                        if theme::flat(ui, egui::Button::new(egui::RichText::new("+").size(13.0)))
                             .accessible_name(tl!("Zoom in"))
                             .on_hover_text(tl!("Zoom in"))
                             .clicked()
@@ -1018,10 +1011,7 @@ impl App {
                                 .size(11.0)
                                 .color(theme::subtle()),
                         );
-                        if ui
-                            .add(
-                                egui::Button::new(egui::RichText::new("−").size(13.0)).frame(false),
-                            )
+                        if theme::flat(ui, egui::Button::new(egui::RichText::new("−").size(13.0)))
                             .accessible_name(tl!("Zoom out"))
                             .on_hover_text(tl!("Zoom out"))
                             .clicked()
@@ -1466,6 +1456,135 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // A focused button keeps Enter, Space, the arrows, Esc and Delete for itself, but the
+    // other shortcuts still work from it; a text field keeps every key.
+    #[test]
+    fn shortcuts_work_while_a_button_has_focus_but_not_in_a_text_field() {
+        let mut harness = harness();
+        harness.run();
+        let (id, cx) = {
+            let app = harness.state();
+            let item = app.doc.items.first().expect("the starter figure has items");
+            (item.id, item.cx)
+        };
+        harness.state_mut().sel = Some(id);
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        let cx_of = |h: &Harness<'_, App>| h.state().doc.find(id).map(|i| i.cx);
+        assert_eq!(
+            cx_of(&harness),
+            Some(cx + 1.0),
+            "ArrowRight on the canvas did not move the item"
+        );
+
+        harness.get_by_label(tl!("Display")).focus();
+        harness.run();
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        harness.run();
+        assert_eq!(
+            cx_of(&harness),
+            Some(cx),
+            "Cmd/Ctrl+Z did nothing while a button had focus"
+        );
+        harness.key_press(egui::Key::R);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "R did not pick the tool from a button"
+        );
+        harness.key_press(egui::Key::ArrowRight);
+        harness.key_press(egui::Key::Delete);
+        harness.run();
+        assert_eq!(
+            cx_of(&harness),
+            Some(cx),
+            "an arrow on a button moved the item"
+        );
+
+        harness.get_by_label(tl!("Search the icon library")).focus();
+        harness.run();
+        harness.key_press(egui::Key::V);
+        harness.run();
+        assert_eq!(
+            harness.state().tool,
+            Tool::Rect,
+            "a letter typed in a text field picked a tool"
+        );
+    }
+
+    // The library grid is one Tab stop: Tab reaches one icon and the next Tab leaves the
+    // grid, the arrow keys move focus between icons, and every icon stays a named button a
+    // screen reader can reach.
+    #[test]
+    fn library_grid_is_one_tab_stop_that_arrows_move_through() {
+        use egui::accesskit::Role;
+
+        let mut harness = harness();
+        harness.run();
+        let defs: Vec<&str> = harness
+            .state()
+            .icons
+            .defs()
+            .iter()
+            .map(|d| d.title)
+            .collect();
+        let (first, second, fourth) = (tl!(defs[0]), tl!(defs[1]), tl!(defs[3]));
+        let tiles = harness
+            .query_all_by(|n| {
+                n.role() == Role::Button
+                    && defs.iter().any(|d| n.label().as_deref() == Some(tl!(*d)))
+            })
+            .count();
+        assert_eq!(
+            tiles,
+            defs.len(),
+            "not every library icon is a named button"
+        );
+
+        let focused = |h: &Harness<'_, App>| {
+            h.query_by(|n| n.is_focused())
+                .and_then(|n| n.accesskit_node().label())
+        };
+        harness.get_by_label(tl!("Search the icon library")).focus();
+        harness.run();
+        // Tab moves through the category chips to the grid; count how far.
+        let mut presses = 0;
+        while focused(&harness).as_deref() != Some(first) {
+            harness.key_press(egui::Key::Tab);
+            harness.run();
+            presses += 1;
+            assert!(presses < 40, "Tab never reached the first library icon");
+        }
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        harness.run();
+        assert_eq!(
+            focused(&harness).as_deref(),
+            Some(second),
+            "ArrowRight did not move to the next icon"
+        );
+        harness.key_press(egui::Key::ArrowDown);
+        harness.run();
+        harness.run();
+        assert_eq!(
+            focused(&harness).as_deref(),
+            Some(tl!(defs[4])),
+            "ArrowDown did not move one row down"
+        );
+        harness.key_press(egui::Key::ArrowLeft);
+        harness.run();
+        harness.run();
+        assert_eq!(focused(&harness).as_deref(), Some(fourth));
+        harness.key_press(egui::Key::Tab);
+        harness.run();
+        let after = focused(&harness);
+        assert!(
+            !defs.iter().any(|d| after.as_deref() == Some(tl!(*d))),
+            "Tab moved to another library icon, {after:?}, instead of leaving the grid"
+        );
     }
 
     // A button that shows only a glyph is named for what it does, not by the glyph, which a
