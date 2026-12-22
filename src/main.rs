@@ -1462,7 +1462,8 @@ mod tests {
     }
 
     // VoiceOver's cursor steps into a group, but skips the contents of a pane (egui's role for a
-    // panel) and of an image or canvas, so nothing a person uses may sit inside one.
+    // panel), of an image or canvas, and of a group with no bounds, so nothing a person uses may
+    // sit inside one.
     #[test]
     fn no_control_or_item_sits_where_voiceover_cannot_step_in() {
         let mut harness = harness();
@@ -1476,7 +1477,8 @@ mod tests {
             let closed = matches!(
                 node.role(),
                 egui::Role::Pane | egui::Role::Unknown | egui::Role::Image | egui::Role::Canvas
-            );
+            ) || (node.role() == egui::Role::Group
+                && node.raw_bounds().is_none_or(|b| b.area() <= 0.0));
             stack.extend(node.children().map(|child| (child, inside || closed)));
         }
         assert!(stuck.is_empty(), "VoiceOver cannot reach {stuck:?}");

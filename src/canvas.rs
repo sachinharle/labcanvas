@@ -249,6 +249,9 @@ impl App {
             .accessibility_role(egui::Role::Group)
             .accessibility_label(canvas_name);
         ui.scope_builder(builder, |ui| {
+            ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                node.set_bounds(theme::node_bounds(rect));
+            });
             for (id, frame, name, place, role) in nodes {
                 let resp = ui.interact(frame, item_node_id(id), Sense::focusable_noninteractive());
                 if resp.gained_focus() {

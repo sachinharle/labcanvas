@@ -322,8 +322,8 @@ pub fn describe(
 
 /// Publishes the panel `ui` is in as a group a screen reader can step into, called `name`, or,
 /// with no name, leaves the panel out so its contents stand on their own. egui gives a panel the
-/// role `Pane`, which macOS gets as an unknown element, and VoiceOver's cursor skips everything
-/// inside one.
+/// role `Pane`, which macOS gets as an unknown element, and no bounds; VoiceOver's cursor skips
+/// everything inside an element like that.
 pub fn panel_group(ui: &egui::Ui, name: Option<&str>) {
     let Some(panel) = ui
         .stack()
@@ -337,9 +337,21 @@ pub fn panel_group(ui: &egui::Ui, name: Option<&str>) {
             Some(name) => {
                 node.set_role(egui::Role::Group);
                 node.set_label(name);
+                node.set_bounds(node_bounds(panel.max_rect));
             }
             None => node.set_role(egui::Role::GenericContainer),
         });
+}
+
+/// `rect` as the bounds of an accessibility node. egui sets them for widgets only, so a group
+/// made by hand needs them set, or macOS takes it for empty.
+pub fn node_bounds(rect: egui::Rect) -> egui::accesskit::Rect {
+    egui::accesskit::Rect {
+        x0: rect.min.x.into(),
+        y0: rect.min.y.into(),
+        x1: rect.max.x.into(),
+        y1: rect.max.y.into(),
+    }
 }
 
 /// Draws the focus ring around a control that has keyboard focus (WCAG 2.4.7).
