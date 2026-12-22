@@ -881,6 +881,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     .range(320.0..=4096.0)
                     .prefix(tl!("W ")),
             )
+            .accessible_name(tl!("W (page width)"))
             .changed()
         {
             app.change_prop("doc_w", now);
@@ -900,6 +901,7 @@ fn canvas_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                     .range(240.0..=4096.0)
                     .prefix(tl!("H ")),
             )
+            .accessible_name(tl!("H (page height)"))
             .changed()
         {
             app.change_prop("doc_h", now);
@@ -1030,6 +1032,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             let mut v = item.cx;
             if ui
                 .add(egui::DragValue::new(&mut v).speed(1.0).suffix(" px"))
+                .accessible_name(tl!("X (centre)"))
                 .changed()
             {
                 app.change_prop("cx", now);
@@ -1046,6 +1049,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
             let mut v = item.cy;
             if ui
                 .add(egui::DragValue::new(&mut v).speed(1.0).suffix(" px"))
+                .accessible_name(tl!("Y (centre)"))
                 .changed()
             {
                 app.change_prop("cy", now);
@@ -1067,6 +1071,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         .range(1.0..=6000.0)
                         .suffix(" px"),
                 )
+                .accessible_name(tl!("W (width)"))
                 .changed()
             {
                 app.change_prop("w", now);
@@ -1088,6 +1093,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         .range(0.0..=6000.0)
                         .suffix(" px"),
                 )
+                .accessible_name(tl!("H (height)"))
                 .changed()
             {
                 app.change_prop("h", now);
@@ -1118,6 +1124,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                         .range(-180.0..=180.0)
                         .suffix("°"),
                 )
+                .accessible_name(tl!("Angle"))
                 .changed()
             {
                 app.change_prop("rot", now);
@@ -1220,6 +1227,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                             .range(6.0..=200.0)
                             .suffix(" pt"),
                     )
+                    .accessible_name(tl!("Size"))
                     .changed()
                 {
                     app.change_prop("size", now);
@@ -1324,6 +1332,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                                     .range(0.5..=40.0)
                                     .suffix(" px"),
                             )
+                            .accessible_name(tl!("Outline thickness"))
                             .changed()
                         {
                             app.change_prop("stroke_w", now);
@@ -1372,6 +1381,7 @@ fn item_inspector(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, id: u64
                                 .prefix(tl!("Thickness "))
                                 .suffix(" px"),
                         )
+                        .accessible_name(tl!("Thickness"))
                         .changed()
                     {
                         app.change_prop("line_w", now);
