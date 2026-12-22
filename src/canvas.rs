@@ -115,6 +115,31 @@ pub fn item_node_id(id: u64) -> Id {
     Id::unique(("canvas_item", id))
 }
 
+/// Numbers the names that occur more than once, in order, so that a person who hears them can
+/// tell them apart: "Arrow, 1 of 2", "Arrow, 2 of 2".
+fn number_like_names(mut names: Vec<&mut String>) {
+    let mut total = std::collections::HashMap::<String, usize>::new();
+    for name in &names {
+        *total.entry((*name).clone()).or_default() += 1;
+    }
+    let mut seen = std::collections::HashMap::<String, usize>::new();
+    for name in &mut names {
+        let of = total[name.as_str()];
+        if of > 1 {
+            let n = seen.entry((*name).clone()).or_default();
+            *n += 1;
+            **name = craft_i18n::fmt(
+                tl!("{name}, {n} of {total}"),
+                &[
+                    ("name", name.as_str()),
+                    ("n", &n.to_string()),
+                    ("total", &of.to_string()),
+                ],
+            );
+        }
+    }
+}
+
 fn toolbar_rect(canvas: Rect) -> Rect {
     let buttons = 8.0 * 34.0 + 7.0 * 3.0;
     let extras = 56.0;
@@ -207,7 +232,7 @@ impl App {
             "Figure canvas, {n} object",
             "Figure canvas, {n} objects",
         );
-        let nodes: Vec<(u64, Rect, String, String, egui::Role)> = self
+        let mut nodes: Vec<(u64, Rect, String, String, egui::Role)> = self
             .doc
             .items
             .iter()
@@ -242,6 +267,7 @@ impl App {
                 (item.id, frame, name, place, role)
             })
             .collect();
+        number_like_names(nodes.iter_mut().map(|node| &mut node.2).collect());
         let builder = egui::UiBuilder::new()
             .max_rect(rect)
             .accessibility_role(egui::Role::Canvas)

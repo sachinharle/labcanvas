@@ -1587,6 +1587,27 @@ mod tests {
         );
     }
 
+    // The starter figure has several rectangles and arrows; by ear, each needs its own name.
+    #[test]
+    fn no_two_canvas_items_have_the_same_name() {
+        let mut harness = harness();
+        harness.run();
+        let node = harness
+            .get_all_by_role(egui::Role::Image)
+            .next()
+            .expect("the starter figure has an icon");
+        let canvas = node.parent().expect("the item node has a parent");
+        let names: Vec<String> = canvas
+            .accesskit_node()
+            .children()
+            .map(|n| n.label().unwrap_or_default())
+            .collect();
+        assert_eq!(names.len(), harness.state().doc.items.len());
+        for (i, name) in names.iter().enumerate() {
+            assert!(!names[..i].contains(name), "two items are named {name:?}");
+        }
+    }
+
     // A button that shows only a glyph is named for what it does, not by the glyph, which a
     // screen reader would read as "question mark", "plus" or "minus".
     #[test]
