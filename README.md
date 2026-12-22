@@ -1,5 +1,7 @@
 # LabCanvas
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25517121.svg)](https://doi.org/10.5281/zenodo.25517121)
+
 LabCanvas is a free, open desktop tool for drawing life-science figures: pick
 scientific icons from a built-in library, arrange them on a page with arrows and
 labels, and export a high-resolution PNG. It's built for researchers and students
@@ -139,7 +141,12 @@ button in the Inspector panel.
 
 If you use LabCanvas in a paper or poster, please cite it. `CITATION.cff` holds
 the citation details, and GitHub's **Cite this repository** button turns them
-into APA or BibTeX. Each release is archived on Zenodo with a DOI.
+into APA or BibTeX.
+
+Each release is archived on Zenodo with its own DOI. To cite LabCanvas in general,
+use [10.5281/zenodo.25517121](https://doi.org/10.5281/zenodo.25517121), which always
+points to the newest version. To cite the exact version you used, take that
+version's DOI from the Zenodo page.
 
 ## Project layout
 
