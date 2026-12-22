@@ -244,7 +244,9 @@ impl App {
             .collect();
         let builder = egui::UiBuilder::new()
             .max_rect(rect)
-            .accessibility_role(egui::Role::Canvas)
+            // Not `Role::Canvas`, which macOS gets as an image: VoiceOver's cursor does not step
+            // into one, so it would never reach the items.
+            .accessibility_role(egui::Role::Group)
             .accessibility_label(canvas_name);
         ui.scope_builder(builder, |ui| {
             for (id, frame, name, place, role) in nodes {

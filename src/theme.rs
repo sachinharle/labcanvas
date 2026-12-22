@@ -320,6 +320,28 @@ pub fn describe(
     focus_ring(ui, resp);
 }
 
+/// Publishes the panel `ui` is in as a group a screen reader can step into, called `name`, or,
+/// with no name, leaves the panel out so its contents stand on their own. egui gives a panel the
+/// role `Pane`, which macOS gets as an unknown element, and VoiceOver's cursor skips everything
+/// inside one.
+pub fn panel_group(ui: &egui::Ui, name: Option<&str>) {
+    let Some(panel) = ui
+        .stack()
+        .iter()
+        .find(|s| s.info.kind.is_some_and(|k| k.is_panel()))
+    else {
+        return;
+    };
+    ui.ctx()
+        .accesskit_node_builder(panel.unique_id, |node| match name {
+            Some(name) => {
+                node.set_role(egui::Role::Group);
+                node.set_label(name);
+            }
+            None => node.set_role(egui::Role::GenericContainer),
+        });
+}
+
 /// Draws the focus ring around a control that has keyboard focus (WCAG 2.4.7).
 pub fn focus_ring(ui: &egui::Ui, resp: &egui::Response) {
     if resp.has_focus() {
