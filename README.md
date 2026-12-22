@@ -26,7 +26,7 @@ LabCanvas is written in Rust. You need the Rust toolchain, which includes
 1. Install Rust from <https://rustup.rs> and follow the prompts.
 2. Get the code:
    ```sh
-   git clone https://github.com/sachinmitwpu/labcanvas.git
+   git clone https://github.com/sachinharle/labcanvas.git
    cd labcanvas
    ```
 3. Build and run:
