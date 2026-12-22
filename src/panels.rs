@@ -22,6 +22,10 @@ const SWATCHES: &[[u8; 3]] = &[
     [255, 255, 255],
 ];
 
+/// Heights above the library's footer: the gap, then the separator line.
+const FOOTER_GAP: f32 = 4.0;
+const FOOTER_LINE: f32 = 6.0;
+
 pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
     let ctx = root.ctx().clone();
     egui::Panel::left("library_panel")
@@ -57,14 +61,23 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
             tabs(ui, app);
             ui.add_space(8.0);
 
-            match app.tab {
-                LibTab::Icons => icons_tab(app, ui, &ctx),
-                LibTab::Templates => templates_tab(app, ui, &ctx),
-                LibTab::Layers => layers_tab(app, ui),
-            }
+            // The tab's list takes all the height it is given, so keep the footer's back: the gap,
+            // the separator and one row of controls, with the spacing before each.
+            let spacing = ui.spacing();
+            let footer =
+                FOOTER_GAP + FOOTER_LINE + spacing.interact_size.y + spacing.item_spacing.y * 2.0;
+            let size = Vec2::new(ui.available_width(), ui.available_height() - footer);
+            ui.allocate_ui(size, |ui| {
+                ui.set_min_size(size);
+                match app.tab {
+                    LibTab::Icons => icons_tab(app, ui, &ctx),
+                    LibTab::Templates => templates_tab(app, ui, &ctx),
+                    LibTab::Layers => layers_tab(app, ui),
+                }
+            });
 
-            ui.add_space(4.0);
-            ui.separator();
+            ui.add_space(FOOTER_GAP);
+            ui.add(egui::Separator::default().spacing(FOOTER_LINE));
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(tl!("3 open image libraries"))
