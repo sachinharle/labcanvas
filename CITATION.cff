@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use LabCanvas in your work, please cite it as below."
+type: software
+title: "LabCanvas"
+abstract: >-
+  LabCanvas is a free, open desktop tool for drawing life-science figures:
+  pick scientific icons from a built-in library, arrange them on a page with
+  arrows and labels, and export a high-resolution PNG.
+authors:
+  - given-names: Sachin
+    family-names: Harle
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/sachinmitwpu/labcanvas"
+keywords:
+  - scientific illustration
+  - life sciences
+  - figures
+  - icons
+  - open source

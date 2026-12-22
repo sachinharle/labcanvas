@@ -1,0 +1,25 @@
+{
+  "title": "LabCanvas",
+  "upload_type": "software",
+  "description": "<p>LabCanvas is a free, open desktop tool for drawing life-science figures: pick scientific icons from a built-in library, arrange them on a page with arrows and labels, and export a high-resolution PNG.</p><p>The code is under the MIT License. The bundled icons and font keep their own licences (CC0 1.0, CC BY 4.0 and SIL OFL 1.1), listed in ATTRIBUTION.md and NOTICE.</p>",
+  "creators": [
+    {
+      "name": "Harle, Sachin"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "scientific illustration",
+    "life sciences",
+    "figures",
+    "icons",
+    "open source"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/sachinmitwpu/labcanvas",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
