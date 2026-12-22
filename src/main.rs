@@ -1515,6 +1515,35 @@ mod tests {
         );
     }
 
+    // A screen reader says which number a box holds, not just "640 px", whatever is selected.
+    #[test]
+    fn every_number_box_in_the_inspector_has_its_own_name() {
+        let mut harness = harness();
+        harness.run();
+        let mut picks: Vec<Option<u64>> = vec![None];
+        let mut kinds = Vec::new();
+        for item in &harness.state().doc.items {
+            if !kinds.contains(&item.type_name()) {
+                kinds.push(item.type_name());
+                picks.push(Some(item.id));
+            }
+        }
+        for pick in picks {
+            harness.state_mut().sel = pick;
+            harness.run();
+            let names: Vec<String> = harness
+                .query_all_by_role(egui::Role::SpinButton)
+                .map(|n| n.accesskit_node().label().unwrap_or_default())
+                .collect();
+            assert!(!names.is_empty(), "no number boxes with {pick:?} selected");
+            for (i, name) in names.iter().enumerate() {
+                let unit = matches!(name.trim(), "" | "px" | "pt" | "°" | "W" | "H");
+                assert!(!unit, "a number box is named {name:?}");
+                assert!(!names[..i].contains(name), "two boxes are named {name:?}");
+            }
+        }
+    }
+
     // The library grid is one Tab stop: Tab reaches one icon and the next Tab leaves the
     // grid, the arrow keys move focus between icons, and every icon stays a named button a
     // screen reader can reach.
