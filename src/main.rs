@@ -1487,6 +1487,30 @@ mod tests {
         }
     }
 
+    // The library's list fills the height that is left, but the footer under it has to stay in
+    // the panel: a panel with too much in it draws its edge on down over the status bar.
+    #[test]
+    fn the_library_footer_stays_inside_the_panel() {
+        let mut harness = harness();
+        for zoom in [1.0, 1.3] {
+            harness.ctx.set_zoom_factor(zoom);
+            for tab in [LibTab::Icons, LibTab::Templates, LibTab::Layers] {
+                harness.state_mut().tab = tab;
+                harness.run();
+                let bottom = |role, name| {
+                    let node = harness.get_by_role_and_label(role, name).accesskit_node();
+                    node.raw_bounds().expect("it has bounds").y1
+                };
+                let panel = bottom(egui::Role::Group, tl!("Library"));
+                let footer = bottom(egui::Role::Button, tl!("Credits"));
+                assert!(
+                    footer <= panel,
+                    "the footer ends at {footer}, below the panel's {panel}, at {zoom}"
+                );
+            }
+        }
+    }
+
     // A focused button keeps Enter, Space, the arrows, Esc and Delete for itself, but the
     // other shortcuts still work from it; a text field keeps every key.
     #[test]
