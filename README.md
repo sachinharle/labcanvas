@@ -135,6 +135,12 @@ The font, Inter, comes from craft-fonts and is licensed under the SIL Open Font
 License 1.1. Full details are in `ATTRIBUTION.md`, `assets/icons/CREDITS.md` and in the app under the **Image credits**
 button in the Inspector panel.
 
+## Citing LabCanvas
+
+If you use LabCanvas in a paper or poster, please cite it. `CITATION.cff` holds
+the citation details, and GitHub's **Cite this repository** button turns them
+into APA or BibTeX. Each release is archived on Zenodo with a DOI.
+
 ## Project layout
 
 - `src/` — application code (canvas, panels, dialogs, export).
