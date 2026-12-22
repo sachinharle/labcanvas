@@ -10,7 +10,7 @@ authors:
   - given-names: Sachin
     family-names: Harle
     orcid: "https://orcid.org/0000-0001-5572-4047"
-version: 0.1.0
+version: 0.1.1
 license: MIT
 doi: 10.5281/zenodo.25517121
 repository-code: "https://github.com/sachinharle/labcanvas"
