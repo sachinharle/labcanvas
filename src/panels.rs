@@ -34,6 +34,7 @@ pub fn library_panel(app: &mut App, root: &mut egui::Ui) {
                 .stroke(Stroke::new(1.0, theme::border())),
         )
         .show(root, |ui| {
+            theme::panel_group(ui, Some(tl!("Library")));
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(tl!("Library"))
@@ -767,6 +768,7 @@ pub fn inspector_panel(app: &mut App, root: &mut egui::Ui) {
                 .stroke(Stroke::new(1.0, theme::border())),
         )
         .show(root, |ui| {
+            theme::panel_group(ui, Some(tl!("Inspector")));
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(tl!("Inspector"))

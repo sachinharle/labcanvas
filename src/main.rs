@@ -769,6 +769,7 @@ impl App {
                     .stroke(Stroke::new(1.0, theme::border())),
             )
             .show(root, |ui| {
+                theme::panel_group(ui, Some(tl!("Top bar")));
                 ui.horizontal_centered(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
                     let p = ui.painter();
@@ -951,6 +952,7 @@ impl App {
                     .stroke(Stroke::new(1.0, theme::border_soft())),
             )
             .show(root, |ui| {
+                theme::panel_group(ui, Some(tl!("Status bar")));
                 ui.horizontal_centered(|ui| {
                     let hint = if let Some(item) = self.selected_item() {
                         let extra = match &item.kind {
@@ -1190,6 +1192,7 @@ impl eframe::App for App {
         egui::CentralPanel::no_frame()
             .frame(Frame::new().fill(theme::canvas_bg()).inner_margin(0))
             .show(ui, |ui| {
+                theme::panel_group(ui, None);
                 self.canvas_ui(ui);
             });
         dialogs::show(self, &ctx);
@@ -1437,7 +1440,7 @@ mod tests {
         let parent = node.parent().expect("the item node has a parent");
         assert_eq!(
             parent.accesskit_node().role(),
-            egui::Role::Canvas,
+            egui::Role::Group,
             "the item is not inside the canvas"
         );
         node.focus();
@@ -1456,6 +1459,32 @@ mod tests {
         assert!(moved > cx, "ArrowRight did not move the focused item");
         let node = harness.get_by_role_and_label(egui::Role::Image, &name);
         assert!(node.is_focused(), "ArrowRight moved focus off the item");
+    }
+
+    // VoiceOver's cursor steps into a group, but skips the contents of a pane (egui's role for a
+    // panel), of an image or canvas, and of a group with no bounds, so nothing a person uses may
+    // sit inside one.
+    #[test]
+    fn no_control_or_item_sits_where_voiceover_cannot_step_in() {
+        let mut harness = harness();
+        harness.run();
+        let mut stuck = Vec::new();
+        let mut stack = vec![(harness.root().accesskit_node(), false)];
+        while let Some((node, inside)) = stack.pop() {
+            if inside {
+                stuck.push(node.label().unwrap_or_default());
+            }
+            let closed = matches!(
+                node.role(),
+                egui::Role::Pane | egui::Role::Unknown | egui::Role::Image | egui::Role::Canvas
+            ) || (node.role() == egui::Role::Group
+                && node.raw_bounds().is_none_or(|b| b.area() <= 0.0));
+            stack.extend(node.children().map(|child| (child, inside || closed)));
+        }
+        assert!(stuck.is_empty(), "VoiceOver cannot reach {stuck:?}");
+        for name in [tl!("Library"), tl!("Inspector")] {
+            harness.get_by_role_and_label(egui::Role::Group, name);
+        }
     }
 
     // A focused button keeps Enter, Space, the arrows, Esc and Delete for itself, but the

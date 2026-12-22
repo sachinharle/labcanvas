@@ -244,9 +244,14 @@ impl App {
             .collect();
         let builder = egui::UiBuilder::new()
             .max_rect(rect)
-            .accessibility_role(egui::Role::Canvas)
+            // Not `Role::Canvas`, which macOS gets as an image: VoiceOver's cursor does not step
+            // into one, so it would never reach the items.
+            .accessibility_role(egui::Role::Group)
             .accessibility_label(canvas_name);
         ui.scope_builder(builder, |ui| {
+            ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                node.set_bounds(theme::node_bounds(rect));
+            });
             for (id, frame, name, place, role) in nodes {
                 let resp = ui.interact(frame, item_node_id(id), Sense::focusable_noninteractive());
                 if resp.gained_focus() {
