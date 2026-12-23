@@ -12,6 +12,7 @@ mod prefs;
 use commands::{Command, ItemPatch};
 pub use labcanvas::{commands, export, i18n, icon_data, library, model, theme};
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -109,6 +110,8 @@ pub enum ModalKind {
     Help,
     /// The window was asked to close with unsaved changes.
     Unsaved,
+    /// The name to save under belongs to another project file.
+    Replace,
 }
 
 #[derive(Clone, Debug)]
@@ -209,8 +212,17 @@ pub struct App {
     pub pan: Vec2,
     pub need_fit: bool,
     pub drag: Drag,
-    pub undo: Vec<Doc>,
-    pub redo: Vec<Doc>,
+    /// Earlier and undone states, each with the number of the figure it belongs to.
+    pub undo: Vec<(Doc, u64)>,
+    pub redo: Vec<(Doc, u64)>,
+    /// The number of the figure on the canvas. A new canvas, a template or an opened project
+    /// is another figure; undo can bring an earlier one back.
+    pub figure: u64,
+    /// The last number given to a figure.
+    last_figure: u64,
+    /// The project file each figure was opened from or last saved to. Saving a figure to its
+    /// own file doesn't ask before replacing it.
+    pub saved_as: BTreeMap<u64, String>,
     pub undo_key: Option<String>,
     pub undo_time: f64,
     pub icons: IconStore,
@@ -243,6 +255,8 @@ pub struct App {
     pub export_scale: u32,
     pub export_name: String,
     pub save_name: String,
+    /// The folder project files are kept in.
+    pub project_dir: PathBuf,
     pub project_files: Vec<PathBuf>,
     pub guides: Vec<Guide>,
     pub shot: Option<ShotState>,
@@ -301,6 +315,9 @@ impl App {
             drag: Drag::None,
             undo: Vec::new(),
             redo: Vec::new(),
+            figure: 0,
+            last_figure: 0,
+            saved_as: BTreeMap::new(),
             undo_key: None,
             undo_time: 0.0,
             icons,
@@ -325,6 +342,7 @@ impl App {
             export_scale: 2,
             export_name: "figure".into(),
             save_name: "figure".into(),
+            project_dir: dialogs::PROJECT_DIR.into(),
             project_files: Vec::new(),
             guides: Vec::new(),
             shot: shot.map(|s| ShotState {
@@ -397,6 +415,7 @@ impl App {
                 // A replaced figure starts clean, as an opened one does.
                 self.dirty = !applied.replaced;
                 if applied.replaced {
+                    self.start_figure();
                     self.sel = None;
                     self.editing_text = None;
                     self.need_fit = true;
@@ -419,7 +438,7 @@ impl App {
         // Any edit makes the last keyboard edit's note out of date; a keyboard edit sets a new
         // one after this.
         self.edit_note = None;
-        self.undo.push(self.doc.clone());
+        self.undo.push((self.doc.clone(), self.figure));
         if self.undo.len() > 80 {
             self.undo.remove(0);
         }
@@ -437,9 +456,10 @@ impl App {
     }
 
     pub fn undo(&mut self) {
-        if let Some(prev) = self.undo.pop() {
-            self.redo.push(self.doc.clone());
+        if let Some((prev, figure)) = self.undo.pop() {
+            self.redo.push((self.doc.clone(), self.figure));
             self.doc = prev;
+            self.figure = figure;
             self.sel = None;
             self.editing_text = None;
             self.dirty = true;
@@ -447,9 +467,10 @@ impl App {
     }
 
     pub fn redo(&mut self) {
-        if let Some(next) = self.redo.pop() {
-            self.undo.push(self.doc.clone());
+        if let Some((next, figure)) = self.redo.pop() {
+            self.undo.push((self.doc.clone(), self.figure));
             self.doc = next;
+            self.figure = figure;
             self.sel = None;
             self.editing_text = None;
             self.dirty = true;
@@ -493,8 +514,21 @@ impl App {
         }
     }
 
+    /// The figure now on the canvas is another one, not yet tied to a project file.
+    fn start_figure(&mut self) {
+        self.last_figure += 1;
+        self.figure = self.last_figure;
+    }
+
+    /// Tie the figure on the canvas to project file `name`, and any other figure off it.
+    pub fn tie_to_file(&mut self, name: String) {
+        self.saved_as.retain(|_, other| *other != name);
+        self.saved_as.insert(self.figure, name);
+    }
+
     pub fn load_doc(&mut self, doc: Doc) {
         self.doc = doc;
+        self.start_figure();
         self.sel = None;
         self.editing_text = None;
         self.need_fit = true;
@@ -927,7 +961,7 @@ impl App {
                         .on_hover_text(tl!("Save the figure as a project file"))
                         .clicked()
                         {
-                            self.modal = Some(ModalKind::Save);
+                            self.open_save(ui.ctx());
                         }
                         if theme::flat(
                             ui,
@@ -1612,6 +1646,76 @@ mod tests {
             !close_is_held(&mut harness),
             "Don't save did not let it close"
         );
+    }
+
+    // A save must not wipe out another figure's file: it asks first, and only Replace writes. A
+    // figure's own file is saved again without a question, also after undo brings back a figure
+    // whose file has since gone to another one.
+    #[test]
+    fn saving_asks_before_replacing_another_figures_file() {
+        let dir = std::env::temp_dir().join(format!("labcanvas-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut harness = harness();
+        harness.state_mut().project_dir = dir.clone();
+        harness.state_mut().doc.title = "Cell Signalling".into();
+        harness.run();
+        let click = |h: &mut Harness<'_, App>, name: &str| {
+            h.get_by_role_and_label(egui::Role::Button, name).click();
+            h.run();
+        };
+        let save = |h: &mut Harness<'_, App>| {
+            click(h, tl!("Save"));
+            click(h, tl!("Save project"));
+        };
+        let file = dir.join("cell-signalling.json");
+        let saved = || std::fs::read_to_string(&file).expect("the title names the file");
+
+        save(&mut harness);
+        let first = saved();
+        assert_eq!(first, harness.state().doc.to_json());
+        harness.state_mut().doc.items.pop();
+        save(&mut harness);
+        assert_eq!(harness.state().modal, None, "it asked about its own file");
+        let first_edited = saved();
+        assert_ne!(first_edited, first);
+
+        // Another figure with the same title.
+        harness.state_mut().push_undo();
+        harness.state_mut().exec(Command::NewCanvas {
+            width: 640.0,
+            height: 480.0,
+            background: [255, 255, 255],
+            grid: false,
+            title: Some("Cell signalling".into()),
+        });
+        harness.state_mut().dirty = true;
+        assert!(close_is_held(&mut harness));
+        click(&mut harness, tl!("Save…"));
+        click(&mut harness, tl!("Save project"));
+        assert_eq!(harness.state().modal, Some(ModalKind::Replace));
+        assert_eq!(saved(), first_edited, "it replaced the file unasked");
+        assert!(harness
+            .get_by_label(tl!("Choose another name"))
+            .is_focused());
+        click(&mut harness, tl!("Choose another name"));
+        assert_eq!(harness.state().modal, Some(ModalKind::Save));
+        assert!(harness.state().closing, "the question called the close off");
+        click(&mut harness, tl!("Save project"));
+        click(&mut harness, tl!("Replace"));
+        assert_eq!(harness.state().modal, None);
+        let second = saved();
+        assert_eq!(second, harness.state().doc.to_json());
+
+        // Undo brings the first figure back, but the file is the second one's now.
+        harness.state_mut().undo();
+        harness.run();
+        save(&mut harness);
+        assert_eq!(harness.state().modal, Some(ModalKind::Replace));
+        assert_eq!(saved(), second);
+        harness.key_press(egui::Key::Escape);
+        harness.run();
+        assert!(harness.state().dirty, "the figure still isn't saved");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // Looking around changes nothing, so it must not bring up the question.

@@ -2,7 +2,8 @@
 
 use crate::commands::Command;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
 
 use eframe::egui::{
     self, Color32, FontId, Frame, Id, Margin, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2,
@@ -13,7 +14,7 @@ use crate::model::{self, Doc, Rgb};
 use crate::{modifier_text, shortcut_text, theme, App, ModalKind};
 
 const EXPORT_DIR: &str = "exports";
-const PROJECT_DIR: &str = "projects";
+pub const PROJECT_DIR: &str = "projects";
 
 const CANVAS_PRESETS: &[(&str, &str, f32, f32)] = &[
     ("Slide", "16:9 widescreen", 1280.0, 720.0),
@@ -41,7 +42,17 @@ impl App {
     }
 
     pub fn open_projects(&mut self) {
-        self.project_files = list_projects();
+        self.project_files = list_projects(&self.project_dir);
+    }
+
+    /// Show the save dialog, suggesting the figure's own file or, for one without a file, its
+    /// title.
+    pub fn open_save(&mut self, ctx: &egui::Context) {
+        self.save_name = match self.saved_as.get(&self.figure) {
+            Some(file) => file.strip_suffix(".json").unwrap_or(file).to_string(),
+            None => slug(&self.doc.title),
+        };
+        self.switch_dialog(ctx, ModalKind::Save);
     }
 
     /// Show dialog `kind`, in place of one that is already open if there is one, and move the
@@ -104,12 +115,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ModalKind::Credits => credits_modal(app, ui),
             ModalKind::Help => help_modal(ui, app.prefs.get().keyboard.single_key),
             ModalKind::Unsaved => unsaved_modal(app, ui, ctx),
+            ModalKind::Replace => replace_modal(app, ui, ctx),
         });
     if resp.should_close() {
         app.modal = None;
     }
-    // Leaving the save dialog any way but by saving calls the close off.
-    if app.modal != Some(ModalKind::Save) {
+    // Leaving the save dialog, or its question about replacing a file, any way but by saving
+    // calls the close off.
+    if !matches!(app.modal, Some(ModalKind::Save | ModalKind::Replace)) {
         app.closing = false;
     }
     if app.modal.is_none() {
@@ -671,7 +684,7 @@ fn unsaved_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                 .min_size(Vec2::new(0.0, 30.0))
         };
         if ui.add(save).clicked() {
-            app.switch_dialog(ctx, ModalKind::Save);
+            app.open_save(ctx);
             app.closing = true;
         }
         if ui.add(plain(tl!("Don't save"))).clicked() {
@@ -703,11 +716,11 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             .hint_text(tl!("figure")),
     )
     .labelled_by(label.id);
-    let name = format!("{}.json", slug(&app.save_name));
+    let name = save_file_name(app);
     ui.label(
         RichText::new(craft_i18n::fmt(
             tl!("Saves to {path}"),
-            &[("path", &format!("{PROJECT_DIR}/{name}"))],
+            &[("path", &app.project_dir.join(&name).display().to_string())],
         ))
         .size(10.0)
         .color(theme::muted()),
@@ -728,41 +741,8 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             )
             .clicked()
         {
-            let result = (|| -> Result<PathBuf, String> {
-                std::fs::create_dir_all(PROJECT_DIR).map_err(|e| format!("{PROJECT_DIR}: {e}"))?;
-                let path = PathBuf::from(PROJECT_DIR).join(&name);
-                std::fs::write(&path, app.doc.to_json())
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
-                Ok(path)
-            })();
-            match result {
-                Ok(path) => {
-                    let now = app.now(ctx);
-                    app.notify(
-                        craft_i18n::fmt(
-                            tl!("Saved project to {path}"),
-                            &[("path", &path.display().to_string())],
-                        ),
-                        now,
-                    );
-                    app.dirty = false;
-                    app.modal = None;
-                    if app.closing {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
-                    return;
-                }
-                Err(e) => {
-                    let now = app.now(ctx);
-                    app.notify(
-                        craft_i18n::fmt(
-                            tl!("Could not save: {error}"),
-                            &[("error", &e.to_string())],
-                        ),
-                        now,
-                    );
-                }
-            }
+            let own = app.saved_as.get(&app.figure) == Some(&name);
+            save_now(app, ctx, own);
         }
         if ui
             .add(egui::Button::new(
@@ -776,6 +756,107 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     });
     if close_row(ui) {
         app.modal = None;
+    }
+}
+
+/// The question before a save replaces another figure's file. Its first button, which takes the
+/// focus, goes back without replacing anything.
+fn replace_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
+    ui.set_width(420.0);
+    let name = save_file_name(app);
+    ui.label(
+        RichText::new(craft_i18n::fmt(
+            tl!("Replace “{name}”?"),
+            &[("name", &name)],
+        ))
+        .size(19.0)
+        .strong()
+        .color(theme::text()),
+    );
+    ui.label(
+        RichText::new(tl!(
+            "A project with this name is already saved. Replacing it can't be undone."
+        ))
+        .size(11.0)
+        .color(theme::subtle()),
+    );
+    ui.add_space(16.0);
+    ui.horizontal(|ui| {
+        let rename = egui::Button::new(
+            RichText::new(tl!("Choose another name"))
+                .size(12.0)
+                .color(Color32::WHITE),
+        )
+        .fill(theme::accent())
+        .stroke(Stroke::NONE)
+        .corner_radius(9.0)
+        .min_size(Vec2::new(150.0, 30.0));
+        let replace = egui::Button::new(RichText::new(tl!("Replace")).size(12.0))
+            .corner_radius(9.0)
+            .min_size(Vec2::new(0.0, 30.0));
+        if ui.add(rename).clicked() {
+            app.switch_dialog(ctx, ModalKind::Save);
+        }
+        if ui.add(replace).clicked() {
+            save_now(app, ctx, true);
+        }
+    });
+}
+
+/// The file the name in the save dialog stands for. The figure's own file keeps its name as it
+/// is, even one this app would not have given it.
+fn save_file_name(app: &App) -> String {
+    let typed = format!("{}.json", app.save_name.trim());
+    if app.saved_as.get(&app.figure) == Some(&typed) {
+        typed
+    } else {
+        format!("{}.json", slug(&app.save_name))
+    }
+}
+
+/// Save the figure under the name in the save dialog, or ask first when that would replace a
+/// file and `replace` is false.
+fn save_now(app: &mut App, ctx: &egui::Context, replace: bool) {
+    let name = save_file_name(app);
+    let path = app.project_dir.join(&name);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true);
+    if replace {
+        options.create(true).truncate(true);
+    } else {
+        // Fails on a file that exists, also one made since the dialog opened.
+        options.create_new(true);
+    }
+    let result = std::fs::create_dir_all(&app.project_dir)
+        .and_then(|()| options.open(&path))
+        .and_then(|mut file| file.write_all(app.doc.to_json().as_bytes()));
+    let now = app.now(ctx);
+    match result {
+        Ok(()) => {
+            app.notify(
+                craft_i18n::fmt(
+                    tl!("Saved project to {path}"),
+                    &[("path", &path.display().to_string())],
+                ),
+                now,
+            );
+            app.tie_to_file(name);
+            app.dirty = false;
+            app.modal = None;
+            if app.closing {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+        Err(e) if !replace && e.kind() == std::io::ErrorKind::AlreadyExists => {
+            app.switch_dialog(ctx, ModalKind::Replace);
+        }
+        Err(e) => {
+            let error = format!("{}: {e}", path.display());
+            app.notify(
+                craft_i18n::fmt(tl!("Could not save: {error}"), &[("error", &error)]),
+                now,
+            );
+        }
     }
 }
 
@@ -853,7 +934,9 @@ fn open_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                             Ok(doc) => {
                                 let name = doc.title.clone();
                                 app.load_doc(doc);
-                                app.save_name = slug(&name);
+                                if let Some(file) = path.file_name() {
+                                    app.tie_to_file(file.to_string_lossy().into_owned());
+                                }
                                 app.modal = None;
                                 let now = app.now(ctx);
                                 app.notify(
@@ -1183,9 +1266,9 @@ fn help_modal(ui: &mut egui::Ui, single_key: bool) {
         });
 }
 
-fn list_projects() -> Vec<PathBuf> {
+fn list_projects(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(PROJECT_DIR) {
+    if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let path = entry.path();
             if path
