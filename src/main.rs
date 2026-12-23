@@ -107,6 +107,8 @@ pub enum ModalKind {
     Open,
     Credits,
     Help,
+    /// The window was asked to close with unsaved changes.
+    Unsaved,
 }
 
 #[derive(Clone, Debug)]
@@ -235,6 +237,8 @@ pub struct App {
     pub modal_opener: Option<egui::Id>,
     pub modal_focus_pending: bool,
     pub modal_returning: bool,
+    /// Close the window once the figure is saved: Save was chosen when asked before closing.
+    pub closing: bool,
     pub new_canvas: NewCanvasDraft,
     pub export_scale: u32,
     pub export_name: String,
@@ -242,6 +246,7 @@ pub struct App {
     pub project_files: Vec<PathBuf>,
     pub guides: Vec<Guide>,
     pub shot: Option<ShotState>,
+    /// Whether the figure has changes that are not saved to a project file.
     pub dirty: bool,
     pub show_toolbar_tip: bool,
     /// The text size last announced, as egui's zoom factor.
@@ -315,6 +320,7 @@ impl App {
             modal_opener: None,
             modal_focus_pending: false,
             modal_returning: false,
+            closing: false,
             new_canvas: NewCanvasDraft::default(),
             export_scale: 2,
             export_name: "figure".into(),
@@ -338,6 +344,10 @@ impl App {
             system,
         };
         app.apply_display(&cc.egui_ctx, true);
+        #[cfg(target_os = "macos")]
+        if app.shot.is_none() && !cfg!(test) {
+            install_app_menu(&cc.egui_ctx);
+        }
         app
     }
 
@@ -1164,7 +1174,49 @@ fn first_line(s: &str) -> String {
     }
 }
 
+/// Replace winit's default app menu, whose Quit (⌘Q) ends the process without asking, with one
+/// whose Quit asks the window to close, so `App::logic` can ask about unsaved changes.
+#[cfg(target_os = "macos")]
+fn install_app_menu(ctx: &egui::Context) {
+    use craft_window::native_menu::{install_app_menu_with, system_title, AppMenu};
+    let named = |text: &'static str| craft_i18n::fmt(text, &[("app", "LabCanvas")]);
+    let mut menu = AppMenu::english("LabCanvas");
+    menu.about = named(tl!("About {app}"));
+    menu.hide = named(tl!("Hide {app}"));
+    menu.quit = named(tl!("Quit {app}"));
+    menu.services = system_title("Services");
+    menu.hide_others = system_title("Hide Others");
+    menu.show_all = system_title("Show All");
+    let ctx = ctx.clone();
+    let on_quit = move |id: &str, _| {
+        if id == craft_quit::QUIT_MENU_ID {
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
+            ctx.request_repaint();
+        }
+    };
+    if let Err(e) = install_app_menu_with(&menu, craft_quit::QUIT_MENU_ID, Arc::new(on_quit)) {
+        eprintln!("app menu unavailable, so Quit won't ask about unsaved changes: {e}");
+    }
+}
+
 impl eframe::App for App {
+    /// Hold a close, from the window's button, the system or Quit, while the figure has unsaved
+    /// changes, and ask about them. Here and not in `ui`, which doesn't run for a hidden window.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.shot.is_some() || !ctx.input(|i| i.viewport().close_requested()) {
+            return;
+        }
+        if self.dirty {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            self.closing = false;
+            self.switch_dialog(ctx, ModalKind::Unsaved);
+        } else if craft_quit::quit() {
+            // On macOS the process ends by itself; closing an eframe window there can crash.
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
+    }
+
     fn on_exit(&mut self) {
         if let Err(e) = self.prefs.flush() {
             eprintln!("display settings not saved: {e}");
@@ -1485,6 +1537,101 @@ mod tests {
         for name in [tl!("Library"), tl!("Inspector")] {
             harness.get_by_role_and_label(egui::Role::Group, name);
         }
+    }
+
+    /// Ask the window to close, and return whether the app held it open.
+    fn close_is_held(harness: &mut Harness<'_, App>) -> bool {
+        let close = |h: &mut Harness<'_, App>, on: bool| {
+            let events = &mut h
+                .input_mut()
+                .viewports
+                .entry(egui::ViewportId::ROOT)
+                .or_default()
+                .events;
+            events.clear();
+            if on {
+                events.push(egui::ViewportEvent::Close);
+            }
+        };
+        close(harness, true);
+        harness.step();
+        let held = harness.state().modal == Some(ModalKind::Unsaved)
+            && sent(harness, &egui::ViewportCommand::CancelClose);
+        close(harness, false);
+        harness.run();
+        held
+    }
+
+    fn sent(harness: &Harness<'_, App>, command: &egui::ViewportCommand) -> bool {
+        harness
+            .output()
+            .viewport_output
+            .get(&egui::ViewportId::ROOT)
+            .is_some_and(|v| v.commands.contains(command))
+    }
+
+    // Closing the window must not lose work: it asks first, Cancel keeps the figure as it was,
+    // and only Don't save lets it go. The question works from the keyboard.
+    #[test]
+    fn closing_with_unsaved_changes_asks_first() {
+        let mut harness = harness();
+        harness.run();
+        let id = harness.state().doc.items[0].id;
+        harness.state_mut().sel = Some(id);
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run();
+        let edited = harness.state().doc.to_json();
+
+        assert!(close_is_held(&mut harness), "it closed without asking");
+        assert!(
+            harness.get_by_label(tl!("Save…")).is_focused(),
+            "the question did not take the focus"
+        );
+        harness.get_by_label(tl!("Cancel")).click();
+        harness.run();
+        assert_eq!(harness.state().modal, None);
+        assert_eq!(harness.state().doc.to_json(), edited);
+
+        assert!(close_is_held(&mut harness), "it did not ask again");
+        harness.get_by_label(tl!("Save…")).click();
+        harness.run();
+        assert_eq!(harness.state().modal, Some(ModalKind::Save));
+        harness.key_press(egui::Key::Escape);
+        harness.run();
+        assert!(
+            !harness.state().closing,
+            "a save made later would close the window"
+        );
+
+        assert!(close_is_held(&mut harness), "leaving Save lost the changes");
+        harness.get_by_label(tl!("Don't save")).click();
+        harness.step();
+        harness.step();
+        assert!(!harness.state().dirty && harness.state().modal.is_none());
+        assert!(
+            !close_is_held(&mut harness),
+            "Don't save did not let it close"
+        );
+    }
+
+    // Looking around changes nothing, so it must not bring up the question.
+    #[test]
+    fn closing_after_only_looking_does_not_ask() {
+        let mut harness = harness();
+        harness.run();
+        let canvas = harness.state().canvas_rect.expect("the canvas is drawn");
+        harness.state_mut().tool = Tool::Pan;
+        harness.drag_at(canvas.center());
+        harness.run();
+        harness.hover_at(canvas.center() + egui::vec2(60.0, 40.0));
+        harness.run();
+        harness.drop_at(canvas.center() + egui::vec2(60.0, 40.0));
+        harness.run();
+        assert!(
+            harness.state().pan != Vec2::ZERO,
+            "the drag did not move the view"
+        );
+        assert!(!close_is_held(&mut harness));
     }
 
     // The library's list fills the height that is left, but the footer under it has to stay in

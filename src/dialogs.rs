@@ -43,6 +43,19 @@ impl App {
     pub fn open_projects(&mut self) {
         self.project_files = list_projects();
     }
+
+    /// Show dialog `kind`, in place of one that is already open if there is one, and move the
+    /// focus to its first control.
+    pub fn switch_dialog(&mut self, ctx: &egui::Context, kind: ModalKind) {
+        if self.modal_open && self.modal != Some(kind) {
+            if let Some(id) = ctx.memory(|m| m.focused()) {
+                ctx.memory_mut(|m| m.surrender_focus(id));
+            }
+            self.modal_focus_pending = true;
+            ctx.request_repaint();
+        }
+        self.modal = Some(kind);
+    }
 }
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
@@ -90,9 +103,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ModalKind::Open => open_modal(app, ui, ctx),
             ModalKind::Credits => credits_modal(app, ui),
             ModalKind::Help => help_modal(ui, app.prefs.get().keyboard.single_key),
+            ModalKind::Unsaved => unsaved_modal(app, ui, ctx),
         });
     if resp.should_close() {
         app.modal = None;
+    }
+    // Leaving the save dialog any way but by saving calls the close off.
+    if app.modal != Some(ModalKind::Save) {
+        app.closing = false;
     }
     if app.modal.is_none() {
         return_focus(app, ctx);
@@ -623,6 +641,50 @@ fn export_now(app: &mut App) -> Result<(PathBuf, u32, u32), String> {
     Ok((path, w, h))
 }
 
+/// The question before the window closes with unsaved changes. Esc and Cancel keep it open.
+fn unsaved_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
+    ui.set_width(420.0);
+    ui.label(
+        RichText::new(tl!("Save changes before closing?"))
+            .size(19.0)
+            .strong()
+            .color(theme::text()),
+    );
+    ui.label(
+        RichText::new(craft_i18n::fmt(
+            tl!("Your changes to “{name}” will be lost if you don't save them."),
+            &[("name", &app.doc.title)],
+        ))
+        .size(11.0)
+        .color(theme::subtle()),
+    );
+    ui.add_space(16.0);
+    ui.horizontal(|ui| {
+        let save = egui::Button::new(RichText::new(tl!("Save…")).size(12.0).color(Color32::WHITE))
+            .fill(theme::accent())
+            .stroke(Stroke::NONE)
+            .corner_radius(9.0)
+            .min_size(Vec2::new(100.0, 30.0));
+        let plain = |text| {
+            egui::Button::new(RichText::new(text).size(12.0))
+                .corner_radius(9.0)
+                .min_size(Vec2::new(0.0, 30.0))
+        };
+        if ui.add(save).clicked() {
+            app.switch_dialog(ctx, ModalKind::Save);
+            app.closing = true;
+        }
+        if ui.add(plain(tl!("Don't save"))).clicked() {
+            app.dirty = false;
+            app.modal = None;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if ui.add(plain(tl!("Cancel"))).clicked() {
+            app.modal = None;
+        }
+    });
+}
+
 fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.set_width(420.0);
     title(
@@ -683,7 +745,11 @@ fn save_modal(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
                         ),
                         now,
                     );
+                    app.dirty = false;
                     app.modal = None;
+                    if app.closing {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
                     return;
                 }
                 Err(e) => {

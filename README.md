@@ -18,7 +18,8 @@ who need clear figures without a paid subscription.
   layers, and snapping to guides.
 - **Export** to PNG at 1×, 2× or 3× resolution, rendered offscreen at full
   quality.
-- **Save and open** your figures as project files.
+- **Save and open** your figures as project files. Closing the window with unsaved
+  changes asks first.
 
 ## Installation
 
