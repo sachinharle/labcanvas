@@ -2481,7 +2481,7 @@ dependencies = [
 
 [[package]]
 name = "labcanvas"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "craft-i18n",
  "craft-i18n-build",
