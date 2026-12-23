@@ -19,7 +19,7 @@ who need clear figures without a paid subscription.
 - **Export** to PNG at 1×, 2× or 3× resolution, rendered offscreen at full
   quality.
 - **Save and open** your figures as project files. Closing the window with unsaved
-  changes asks first.
+  changes asks first, and so does saving over another project's file.
 
 ## Installation
 
