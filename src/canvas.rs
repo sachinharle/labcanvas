@@ -786,7 +786,6 @@ impl App {
             }
             self.guides.clear();
             self.drag = Drag::None;
-            self.dirty = true;
         } else if !down {
             self.guides.clear();
         }
