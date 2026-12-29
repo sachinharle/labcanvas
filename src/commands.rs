@@ -369,10 +369,11 @@ fn patch_item(item: &mut Item, p: &ItemPatch) -> Result<(), String> {
     match &mut item.kind {
         ItemKind::Icon { icon } => {
             if let Some(key) = &p.icon {
+                let key = crate::library::current_key(key);
                 if !crate::icon_data::ICONS.iter().any(|d| d.key == key) {
                     return Err(format!("no icon `{key}` in the library"));
                 }
-                *icon = key.clone();
+                *icon = key.to_string();
             }
         }
         ItemKind::Text {

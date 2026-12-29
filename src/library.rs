@@ -24,6 +24,21 @@ pub static CATEGORIES: &[&str] = &[
 /// Virtual category that shows the artwork added in this release.
 pub const NEW_CATEGORY: &str = "New";
 
+/// Icons taken out of the library, each with the icon that replaces it, so
+/// projects and command files that name the old key still work.
+pub static RETIRED_ICONS: &[(&str, &str)] = &[
+    // A duplicate of `sequencing_reads`, under another company's product name.
+    ("illumina_reads", "sequencing_reads"),
+];
+
+/// The library key to use for `key`: its replacement if it was retired.
+pub fn current_key(key: &str) -> &str {
+    RETIRED_ICONS
+        .iter()
+        .find(|(old, _)| *old == key)
+        .map_or(key, |(_, new)| new)
+}
+
 pub struct IconStore {
     defs: Vec<IconDef>,
     fonts: Arc<Vec<u8>>,

@@ -1335,16 +1335,6 @@ pub static ICONS: &[IconDef] = &[
         svg: include_bytes!("../assets/icons/plasmid_library.svg"),
     },
     IconDef {
-        key: "illumina_reads",
-        title: "Illumina sequencing reads",
-        category: "DNA & genes",
-        author: "umasstr",
-        license: "CC0 1.0",
-        source: "Bioicons",
-        is_new: true,
-        svg: include_bytes!("../assets/icons/illumina_reads.svg"),
-    },
-    IconDef {
         key: "action_potential",
         title: "Action potential",
         category: "Data & imaging",
