@@ -5,7 +5,7 @@ same credits in Help → Image credits.
 
 ## Bioicons (CC0 1.0)
 
-231 icons from https://bioicons.com, released under
+230 icons from https://bioicons.com, released under
 CC0 1.0. CC0 needs no attribution; the individual contributors are named
 in the manifest and in the app's credits dialog.
 
