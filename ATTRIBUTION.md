@@ -2,7 +2,7 @@
 
 Every non-code asset in this repository is listed here with its title, author, source, licence and how it was made. LabCanvas ships no artwork, icons or fonts from proprietary products. The scientific icons are third-party material under open licences; the UI controls are drawn in code and have no file to list.
 
-Counts: 232 Bioicons (231 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBCLS Togo Picture Gallery (CC-BY-4.0). Required notices are in `NOTICE`.
+Counts: 231 Bioicons (230 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBCLS Togo Picture Gallery (CC-BY-4.0). Required notices are in `NOTICE`.
 
 ## Fonts
 
@@ -20,9 +20,9 @@ Counts: 232 Bioicons (231 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBC
 
 ## Icons
 
-Every icon was fetched with `tools/build_icon_catalog.py`: the first 241 by 2026-12-10, and 84 more Bioicons icons on 2026-12-29. Each one is pinned to the upstream revision it was checked against (2026-12-11, and 2026-12-29 for the 84 added then):
+Every icon was fetched with `tools/build_icon_catalog.py`: the first 241 by 2026-12-10, and 84 more Bioicons icons on 2026-12-29. One, a duplicate of `sequencing_reads.svg`, was removed the same day. Each one is pinned to the upstream revision it was checked against (2026-12-11, and 2026-12-29 for the 84 added then):
 
-- **Bioicons** (232): commit [`30f1dd7`](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee) (2026-11-18). Every file is byte-for-byte identical to the git blob at that commit, and its Source link points there.
+- **Bioicons** (231): commit [`30f1dd7`](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee) (2026-11-18). Every file is byte-for-byte identical to the git blob at that commit, and its Source link points there.
 - **Reactome** (36): commit [`1515550`](https://github.com/reactome/reactome_illustrations/tree/1515550198fb4001936dc3e69d50cb796d2af46b) (2026-11-24). Every file is byte-for-byte identical to the git blob at that commit, and its Source link points there.
 - **DBCLS Togo Picture Gallery** (57): the archive has no revisions, so each file is pinned by its archive date (the server's Last-Modified) and the SHA-256 of the file here. 56 are identical to the archive. `brain_anatomy.svg` is a UTF-8 conversion of the archive's UTF-16 file, which `tools/build_icon_catalog.py` makes the same way.
 
@@ -170,7 +170,6 @@ Every icon was fetched with `tools/build_icon_catalog.py`: the first 241 by 2026
 | `assets/icons/hplc.svg` | HPLC instrument | Sasha Sundstrom | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Lab_apparatus/Sasha_Sundstrom/Agilent_HPLC.svg) | CC0-1.0 |  |
 | `assets/icons/human_figure.svg` | Person | riv7 | [DBCLS TogoTV](https://dbarchive.biosciencedbc.jp/data/togo-pic/image/201203_human.svg) | CC-BY-4.0 | Credit: © 2016 DBCLS TogoTV / CC-BY-4.0. Identical to the archive file dated 2017-04-21: SHA-256 `98ab65ff370b89130c015caaff536b3857eb140f2c0ca26bd3d602219f1fec8d`. |
 | `assets/icons/hydrogel.svg` | Hydrogel culture | Marcel Tisch | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Cell_culture/Marcel_Tisch/hydrogel.svg) | CC0-1.0 |  |
-| `assets/icons/illumina_reads.svg` | Illumina sequencing reads | umasstr | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Genetics/umasstr/Illumina_sequencing_reads.svg) | CC0-1.0 |  |
 | `assets/icons/incubator.svg` | Incubator | KeHan | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Lab_apparatus/KeHan/incubator.svg) | CC0-1.0 |  |
 | `assets/icons/inflammasome.svg` | Inflammasome complex | Qara | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Blood_Immunology/Qara/NLRP3_Complex.svg) | CC0-1.0 |  |
 | `assets/icons/inoculation_loop.svg` | Inoculation loop | B. Gideon Bergheim | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Cell_culture/B--Gideon-Bergheim/bacteria_culture_loop.svg) | CC0-1.0 |  |
