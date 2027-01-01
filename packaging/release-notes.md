@@ -4,8 +4,8 @@
 |---|---|
 | macOS, Apple Silicon (M1 and later) | `LabCanvas_*_aarch64.dmg` |
 | macOS, Intel | `LabCanvas_*_x64.dmg` |
-| Windows 10 and 11, x64 | `LabCanvas_*_x64-setup.exe` (installer) or `LabCanvas_*_x64_en-US.msi` |
-| Linux, x86_64 | `labcanvas_*_amd64.deb` (Debian, Ubuntu) or `LabCanvas_*_x86_64.AppImage` (most others) |
+| Windows 10 and 11, x64 | `labcanvas_*_x64-setup.exe` (installer) or `labcanvas_*_x64_en-US.msi` |
+| Linux, x86_64 | `labcanvas_*_amd64.deb` (Debian, Ubuntu) or `labcanvas_*_x86_64.AppImage` (most others) |
 
 `SHA256SUMS.txt` lists each file's SHA-256 checksum.
 
@@ -20,6 +20,6 @@ time you open it:
   Terminal and open it again.
 - **Windows:** if SmartScreen says it protected your PC, choose **More info**, then **Run anyway**.
 - **Linux:** install the `.deb` with `sudo apt install ./labcanvas_*_amd64.deb`, or make the
-  AppImage executable (`chmod +x LabCanvas_*.AppImage`) and run it.
+  AppImage executable (`chmod +x labcanvas_*.AppImage`) and run it.
 
 Each package also installs `labcanvas-cli`, the command-line and automation interface.
