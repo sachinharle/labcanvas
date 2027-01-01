@@ -21,6 +21,14 @@ who need clear figures without a paid subscription.
 - **Save and open** your figures as project files. Closing the window with unsaved
   changes asks first, and so does saving over another project's file.
 
+## Download
+
+Packages for macOS, Windows and Linux are on the
+[Releases page](https://github.com/sachinharle/labcanvas/releases): a `.dmg` for Apple Silicon or
+Intel Macs, an `.exe` installer or `.msi` for Windows, and a `.deb` or AppImage for Linux. They are
+not signed yet, so each system warns the first time you open LabCanvas; the release notes say how
+to open it anyway.
+
 ## Installation
 
 LabCanvas is written in Rust. You need the Rust toolchain, which includes
