@@ -4,6 +4,60 @@ version = "0.1.2"
 edition = "2021"
 default-run = "labcanvas"
 
+# cargo-packager settings for the unsigned desktop packages (.github/workflows/packages.yml).
+# From the repository root: `cargo build --release --bins`, `bash packaging/prepare.sh`, then
+# `cargo packager --release` (it packages the binaries already built; it doesn't build them).
+[package.metadata.packager]
+name = "labcanvas"
+product-name = "LabCanvas"
+identifier = "io.github.sachinharle.labcanvas"
+description = "A free, open desktop tool for drawing life-science figures."
+long-description = "Pick openly licensed scientific icons from a built-in library, arrange them on a page with arrows and labels, and export a high-resolution PNG."
+authors = ["LabCanvas contributors"]
+publisher = "LabCanvas contributors"
+homepage = "https://github.com/sachinharle/labcanvas"
+license-file = "LICENSE"
+category = "Education"
+out-dir = "dist/packages"
+# Rendered from assets/app-icon/labcanvas.svg by packaging/prepare.sh before packaging. No 1024:
+# macOS icons take 1024 pixels only as a 512@2x image, and 512 is sharp enough everywhere.
+icons = [
+  "target/app-icon/labcanvas-32.png",
+  "target/app-icon/labcanvas-128.png",
+  "target/app-icon/labcanvas-256.png",
+  "target/app-icon/labcanvas-512.png",
+]
+# Licence and credit files travel with every package, with the licence of the embedded Inter
+# typeface (copied by packaging/prepare.sh).
+resources = [
+  "LICENSE",
+  "NOTICE",
+  "ATTRIBUTION.md",
+  "assets/icons/CREDITS.md",
+  "target/package-extras/OFL-inter.txt",
+]
+
+[[package.metadata.packager.binaries]]
+path = "labcanvas"
+main = true
+
+[[package.metadata.packager.binaries]]
+path = "labcanvas-cli"
+main = false
+
+[package.metadata.packager.deb]
+section = "graphics"
+# egui draws with OpenGL; winit talks to X11 or Wayland.
+depends = ["libgl1", "libxkbcommon0", "libwayland-client0"]
+
+[package.metadata.packager.macos]
+minimum-system-version = "11.0"
+# "-" signs ad hoc: no Apple account needed, and Apple Silicon runs it.
+signing-identity = "-"
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+
 [dependencies]
 eframe = "0.38"
 egui = "0.38"

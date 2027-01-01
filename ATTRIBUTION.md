@@ -11,6 +11,12 @@ Counts: 230 Bioicons (229 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBC
 | Inter Regular (`fonts/inter/Inter-Regular.ttf` in storytold/craft-fonts, build input) | Inter | The Inter Project Authors (Rasmus Andersson) | [storytold/craft-fonts](https://github.com/storytold/craft-fonts) `fonts/latin-manifest.txt`, from [rsms/inter](https://github.com/rsms/inter) v4.1 | OFL-1.1 (`fonts/inter/OFL.txt` in craft-fonts) | Not in this repository. Embedded by `build.rs` only when built with `CRAFT_FONTS_DIR`; used for the UI, icon text and PNG export. Without it, the egui default proportional font is used. |
 | `epaint_default_fonts` (dependency font inputs: Ubuntu-Light, Hack, Noto Emoji, emoji-icon-font) | egui default fonts | Canonical; Source Foundry; The Noto Project Authors; John Slegers | [egui](https://github.com/emilk/egui/tree/master/crates/epaint_default_fonts/fonts) | Ubuntu-font-1.0; MIT AND Bitstream-Vera; OFL-1.1; MIT | Kept as fallbacks by `egui::FontDefinitions::default()` in `src/theme.rs`. No font file copied into this repository. |
 
+## App icon
+
+| Asset | Title | Author | Source | Licence | Notes |
+|---|---|---|---|---|---|
+| `assets/app-icon/labcanvas.svg` | LabCanvas app icon | LabCanvas contributors | original (hand-written SVG) | MIT | Drawn for LabCanvas: a flask and a cell on a canvas sheet. `packaging/prepare.sh` renders it to PNG sizes at build time; no rendered file is committed. |
+
 ## Icon data
 
 | Asset | Title | Author | Source | Licence | Notes |
