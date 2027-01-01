@@ -712,13 +712,14 @@ mod tests {
     // A project saved before an icon was retired opens with its replacement.
     #[test]
     fn a_retired_icon_opens_as_its_replacement() {
-        let mut doc = Doc::blank_canvas(800.0, 600.0, [255, 255, 255]);
-        doc.items
-            .push(Item::icon("illumina_reads", 100.0, 100.0, 50.0, 50.0));
-        let reopened = Doc::from_json(&doc.to_json()).expect("project should reload");
-        assert_eq!(reopened.items[0].icon_key(), Some("sequencing_reads"));
-        assert!(crate::icon_data::ICONS
-            .iter()
-            .any(|d| d.key == "sequencing_reads"));
+        for (old, new) in crate::library::RETIRED_ICONS {
+            let mut doc = Doc::blank_canvas(800.0, 600.0, [255, 255, 255]);
+            doc.items.push(Item::icon(old, 100.0, 100.0, 50.0, 50.0));
+            let reopened = Doc::from_json(&doc.to_json()).expect("project should reload");
+            assert_eq!(reopened.items[0].icon_key(), Some(*new));
+            let listed = |key| crate::icon_data::ICONS.iter().any(|d| d.key == key);
+            assert!(listed(*new), "{new} is not in the library");
+            assert!(!listed(*old), "{old} is still in the library");
+        }
     }
 }

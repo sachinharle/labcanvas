@@ -70,7 +70,6 @@ BIOICONS = [
     ("nucleosome", "Nucleosome", "DNA & genes", "single_nucleosome", "Epigenetics"),
     # Cell culture.
     ("well_plate_6", "6-well plate", "Cells", "6_well_plate", "Cell_culture"),
-    ("culture_dish", "Culture dish", "Cells", "CC_dish", "Cell_culture"),
     ("gfp_positive", "GFP-positive cells", "Cells", "GFP_positive", "Cell_culture"),
     ("cell_foci", "Cell foci", "Cells", "cells_foci", "Cell_culture"),
     ("hydrogel", "Hydrogel culture", "Cells", "hydrogel", "Cell_culture"),
@@ -187,6 +186,7 @@ BIOICONS = [
 # src/library.rs, which maps each one to its replacement for old projects.
 RETIRED = {
     "illumina_reads",  # duplicate of sequencing_reads
+    "culture_dish",  # duplicate of petri_dish
 }
 
 # Bioicons artwork under CC BY 4.0; same fields as BIOICONS.

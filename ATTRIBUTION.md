@@ -2,7 +2,7 @@
 
 Every non-code asset in this repository is listed here with its title, author, source, licence and how it was made. LabCanvas ships no artwork, icons or fonts from proprietary products. The scientific icons are third-party material under open licences; the UI controls are drawn in code and have no file to list.
 
-Counts: 231 Bioicons (230 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBCLS Togo Picture Gallery (CC-BY-4.0). Required notices are in `NOTICE`.
+Counts: 230 Bioicons (229 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBCLS Togo Picture Gallery (CC-BY-4.0). Required notices are in `NOTICE`.
 
 ## Fonts
 
@@ -22,7 +22,7 @@ Counts: 231 Bioicons (230 CC0-1.0, 1 CC-BY-4.0), 36 Reactome (CC-BY-4.0), 57 DBC
 
 Every icon was fetched with `tools/build_icon_catalog.py`: the first 241 by 2026-12-10, and 84 more Bioicons icons on 2026-12-29. One, a duplicate of `sequencing_reads.svg`, was removed the same day. Each one is pinned to the upstream revision it was checked against (2026-12-11, and 2026-12-29 for the 84 added then):
 
-- **Bioicons** (231): commit [`30f1dd7`](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee) (2026-11-18). Every file is byte-for-byte identical to the git blob at that commit, and its Source link points there.
+- **Bioicons** (230): commit [`30f1dd7`](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee) (2026-11-18). Every file is byte-for-byte identical to the git blob at that commit, and its Source link points there.
 - **Reactome** (36): commit [`1515550`](https://github.com/reactome/reactome_illustrations/tree/1515550198fb4001936dc3e69d50cb796d2af46b) (2026-11-24). Every file is byte-for-byte identical to the git blob at that commit, and its Source link points there.
 - **DBCLS Togo Picture Gallery** (57): the archive has no revisions, so each file is pinned by its archive date (the server's Last-Modified) and the SHA-256 of the file here. 56 are identical to the archive. `brain_anatomy.svg` is a UTF-8 conversion of the archive's UTF-16 file, which `tools/build_icon_catalog.py` makes the same way.
 
@@ -123,7 +123,6 @@ Every icon was fetched with `tools/build_icon_catalog.py`: the first 241 by 2026
 | `assets/icons/coulomb.svg` | Coulomb interaction | Simon Dürr | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Molecular_modelling/Simon_Dürr/coulomb-interaction.svg) | CC0-1.0 |  |
 | `assets/icons/crispr_cas9.svg` | CRISPR Cas9 | Marcel Tisch | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Genetics/Marcel_Tisch/CRISPR_Cas9.svg) | CC0-1.0 |  |
 | `assets/icons/crispr_plasmid.svg` | CRISPR plasmid | Marcel Tisch | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Genetics/Marcel_Tisch/CRISPR_plasmid.svg) | CC0-1.0 |  |
-| `assets/icons/culture_dish.svg` | Culture dish | Marcel Tisch | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Cell_culture/Marcel_Tisch/CC_dish.svg) | CC0-1.0 |  |
 | `assets/icons/dewar.svg` | Dewar flask | OpenClipart | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Lab_apparatus/OpenClipart/dewar-big.svg) | CC0-1.0 |  |
 | `assets/icons/disease_model.svg` | Disease model cells | Marcel Tisch | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Cell_culture/Marcel_Tisch/disease_model.svg) | CC0-1.0 |  |
 | `assets/icons/distillation.svg` | Distillation setup | OpenClipart | [Bioicons](https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Lab_apparatus/OpenClipart/distillation.svg) | CC0-1.0 |  |

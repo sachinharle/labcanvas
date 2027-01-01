@@ -29,6 +29,8 @@ pub const NEW_CATEGORY: &str = "New";
 pub static RETIRED_ICONS: &[(&str, &str)] = &[
     // A duplicate of `sequencing_reads`, under another company's product name.
     ("illumina_reads", "sequencing_reads"),
+    // The same file as `petri_dish`, listed twice upstream.
+    ("culture_dish", "petri_dish"),
 ];
 
 /// The library key to use for `key`: its replacement if it was retired.
@@ -224,4 +226,20 @@ pub fn count_in(defs: &[IconDef], category: &str) -> usize {
 
 pub fn count_new(defs: &[IconDef]) -> usize {
     defs.iter().filter(|d| d.is_new).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    // Upstream lists some files twice under different names; the library shows each picture once.
+    #[test]
+    fn no_two_icons_are_the_same_picture() {
+        let mut seen = HashMap::new();
+        for icon in crate::icon_data::ICONS {
+            if let Some(other) = seen.insert(icon.svg, icon.key) {
+                panic!("{} and {other} are the same picture", icon.key);
+            }
+        }
+    }
 }

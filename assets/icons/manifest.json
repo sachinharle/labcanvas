@@ -1364,17 +1364,6 @@
     "bytes": 33875
   },
   {
-    "key": "culture_dish",
-    "title": "Culture dish",
-    "category": "Cells",
-    "author": "Marcel Tisch",
-    "license": "CC0 1.0",
-    "source": "Bioicons",
-    "path": "static/icons/cc-0/Cell_culture/Marcel_Tisch/CC_dish.svg",
-    "is_new": true,
-    "bytes": 1808
-  },
-  {
     "key": "gfp_positive",
     "title": "GFP-positive cells",
     "category": "Cells",
