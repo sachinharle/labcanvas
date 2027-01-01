@@ -2493,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "labcanvas"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "craft-i18n",
  "craft-i18n-build",
@@ -2516,7 +2516,7 @@ dependencies = [
 
 [[package]]
 name = "labcanvas-android"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "android_logger",
  "craft-i18n",
