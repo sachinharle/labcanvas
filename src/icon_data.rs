@@ -1255,16 +1255,6 @@ pub static ICONS: &[IconDef] = &[
         svg: include_bytes!("../assets/icons/well_plate_6.svg"),
     },
     IconDef {
-        key: "culture_dish",
-        title: "Culture dish",
-        category: "Cells",
-        author: "Marcel Tisch",
-        license: "CC0 1.0",
-        source: "Bioicons",
-        is_new: true,
-        svg: include_bytes!("../assets/icons/culture_dish.svg"),
-    },
-    IconDef {
         key: "gfp_positive",
         title: "GFP-positive cells",
         category: "Cells",
@@ -1333,16 +1323,6 @@ pub static ICONS: &[IconDef] = &[
         source: "Bioicons",
         is_new: true,
         svg: include_bytes!("../assets/icons/plasmid_library.svg"),
-    },
-    IconDef {
-        key: "illumina_reads",
-        title: "Illumina sequencing reads",
-        category: "DNA & genes",
-        author: "umasstr",
-        license: "CC0 1.0",
-        source: "Bioicons",
-        is_new: true,
-        svg: include_bytes!("../assets/icons/illumina_reads.svg"),
     },
     IconDef {
         key: "action_potential",

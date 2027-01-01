@@ -1364,17 +1364,6 @@
     "bytes": 33875
   },
   {
-    "key": "culture_dish",
-    "title": "Culture dish",
-    "category": "Cells",
-    "author": "Marcel Tisch",
-    "license": "CC0 1.0",
-    "source": "Bioicons",
-    "path": "static/icons/cc-0/Cell_culture/Marcel_Tisch/CC_dish.svg",
-    "is_new": true,
-    "bytes": 1808
-  },
-  {
     "key": "gfp_positive",
     "title": "GFP-positive cells",
     "category": "Cells",
@@ -1450,17 +1439,6 @@
     "path": "static/icons/cc-0/Genetics/umasstr/plasmid_library.svg",
     "is_new": true,
     "bytes": 93064
-  },
-  {
-    "key": "illumina_reads",
-    "title": "Illumina sequencing reads",
-    "category": "DNA & genes",
-    "author": "umasstr",
-    "license": "CC0 1.0",
-    "source": "Bioicons",
-    "path": "static/icons/cc-0/Genetics/umasstr/Illumina_sequencing_reads.svg",
-    "is_new": true,
-    "bytes": 17497
   },
   {
     "key": "action_potential",

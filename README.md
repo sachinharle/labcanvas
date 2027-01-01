@@ -9,7 +9,7 @@ who need clear figures without a paid subscription.
 
 ## What it does
 
-- **Icon library** with 325 openly licensed science icons (cells, organs,
+- **Icon library** with 323 openly licensed science icons (cells, organs,
   molecules, lab equipment, and more), searchable and filterable by category.
 - **Templates** and a **New canvas** dialog with slide, square, A4 and custom
   page sizes, plus background colours and an optional grid.

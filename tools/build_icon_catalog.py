@@ -70,7 +70,6 @@ BIOICONS = [
     ("nucleosome", "Nucleosome", "DNA & genes", "single_nucleosome", "Epigenetics"),
     # Cell culture.
     ("well_plate_6", "6-well plate", "Cells", "6_well_plate", "Cell_culture"),
-    ("culture_dish", "Culture dish", "Cells", "CC_dish", "Cell_culture"),
     ("gfp_positive", "GFP-positive cells", "Cells", "GFP_positive", "Cell_culture"),
     ("cell_foci", "Cell foci", "Cells", "cells_foci", "Cell_culture"),
     ("hydrogel", "Hydrogel culture", "Cells", "hydrogel", "Cell_culture"),
@@ -79,7 +78,6 @@ BIOICONS = [
     ("aav_vector", "AAV vector", "DNA & genes", "AAV_adenovirus", "Genetics"),
     ("lentiviral_library", "Lentiviral library", "DNA & genes", "Lentiviral_vector_library", "Genetics"),
     ("plasmid_library", "Plasmid library", "DNA & genes", "plasmid_library", "Genetics"),
-    ("illumina_reads", "Illumina sequencing reads", "DNA & genes", "Illumina_sequencing_reads", "Genetics"),
     # Figures, plots and imaging.
     ("action_potential", "Action potential", "Data & imaging", "Action_potentials", "Scientific_graphs"),
     ("patch_clamp", "Patch-clamp recording", "Data & imaging", "patch_clamp_recording", "Scientific_graphs"),
@@ -183,6 +181,13 @@ BIOICONS = [
     ("aa_tyrosine", "Tyrosine", "Proteins & molecules", "tyrosine", "Amino-Acids"),
     ("aa_valine", "Valine", "Proteins & molecules", "valine", "Amino-Acids"),
 ]
+
+# Keys taken out of the library. Keep this in step with RETIRED_ICONS in
+# src/library.rs, which maps each one to its replacement for old projects.
+RETIRED = {
+    "illumina_reads",  # duplicate of sequencing_reads
+    "culture_dish",  # duplicate of petri_dish
+}
 
 # Bioicons artwork under CC BY 4.0; same fields as BIOICONS.
 BIOICONS_CC_BY = [
@@ -409,7 +414,8 @@ def main() -> int:
         return 1
 
     new_keys = {item["key"] for item in entries}
-    merged = [item for item in old if item["key"] not in new_keys] + entries
+    merged = [item for item in old
+              if item["key"] not in new_keys and item["key"] not in RETIRED] + entries
     for item in merged:
         item.setdefault("source", "Bioicons")
         item.setdefault("is_new", False)
