@@ -96,7 +96,12 @@ jobs:
             password="$KEYSTORE_PASSWORD"
             echo "Signing with the ANDROID_KEYSTORE_BASE64 key."
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD aren't set, so this APK is signed with a throwaway key: it won't install over an earlier version."
+            # Say which secret is missing (never its value), so a half-done setup is easy to fix.
+            for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+              if [ -n "${!name}" ]; then state=set; else state="not set or empty"; fi
+              echo "ANDROID_$name: $state"
+            done
+            echo "::warning::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD aren't both set, so this APK is signed with a throwaway key: it won't install over an earlier version."
             password="$(openssl rand -hex 24)"
             keytool -genkeypair -keystore "$keystore" -storepass "$password" -keypass "$password" \
               -alias labcanvas -keyalg RSA -keysize 3072 -validity 10000 \
