@@ -82,6 +82,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev \
             libxcb-shape0-dev libxcb-xfixes0-dev libxcb1-dev libgl1-mesa-dev
+          # linuxdeploy, which builds the AppImage, is itself an AppImage and needs FUSE 2.
+          sudo apt-get install -y libfuse2
       - name: Rust toolchain
         run: |
           rustup update stable --no-self-update
@@ -91,7 +93,9 @@ jobs:
         run: cargo install --locked "cargo-packager@$CARGO_PACKAGER_VERSION" "resvg@$RESVG_VERSION"
       - name: Icons and licences
         run: bash packaging/prepare.sh
-      - name: Build and package
+      - name: Build
+        run: cargo build --release --locked --bins --target "${{ matrix.target }}"
+      - name: Package
         run: cargo packager --release --target "${{ matrix.target }}" --formats "${{ matrix.formats }}"
       - name: List packages
         run: ls -la dist/packages
