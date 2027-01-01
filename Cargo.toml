@@ -19,13 +19,13 @@ homepage = "https://github.com/sachinharle/labcanvas"
 license-file = "LICENSE"
 category = "Education"
 out-dir = "dist/packages"
-# Rendered from assets/app-icon/labcanvas.svg by packaging/prepare.sh before packaging.
+# Rendered from assets/app-icon/labcanvas.svg by packaging/prepare.sh before packaging. No 1024:
+# macOS icons take 1024 pixels only as a 512@2x image, and 512 is sharp enough everywhere.
 icons = [
   "target/app-icon/labcanvas-32.png",
   "target/app-icon/labcanvas-128.png",
   "target/app-icon/labcanvas-256.png",
   "target/app-icon/labcanvas-512.png",
-  "target/app-icon/labcanvas-1024.png",
 ]
 # Licence and credit files travel with every package, with the licence of the embedded Inter
 # typeface (copied by packaging/prepare.sh).
