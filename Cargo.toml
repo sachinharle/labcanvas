@@ -5,7 +5,6 @@ edition = "2021"
 default-run = "labcanvas"
 
 [dependencies]
-eframe = "0.38"
 egui = "0.38"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -21,13 +20,21 @@ craft-quit = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a
 craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
 log = "0.4"
 
+# eframe with its default features, except on Android, where its NativeActivity glue can't run
+# AccessKit (eframe refuses to build with both). See android/Cargo.toml.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = "0.38"
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu", "android-native-activity"] }
+
 # The app menu whose Quit (⌘Q) asks about unsaved changes; winit's own ends the process unasked.
 [target.'cfg(target_os = "macos")'.dependencies]
 craft-window = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd", features = ["appkit"] }
 
 # The desktop's contrast and text-size preferences, which only Linux and the BSDs report through
-# craft-platform today (the XDG Settings portal).
-[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+# craft-platform today (the XDG Settings portal). Android has no such portal.
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))'.dependencies]
 craft-platform = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd", default-features = false, features = ["appearance"] }
 
 [build-dependencies]
