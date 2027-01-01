@@ -10,7 +10,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 icons="$root/target/app-icon"
 mkdir -p "$icons"
-for size in 32 64 128 256 512 1024; do
+for size in 32 128 256 512; do
   resvg -w "$size" -h "$size" "$root/assets/app-icon/labcanvas.svg" "$icons/labcanvas-$size.png"
 done
 
