@@ -1,0 +1,154 @@
+name: Android
+
+# LabCanvas for Android: one APK for 64-bit ARM phones and tablets and x86_64 emulators, built
+# with cargo-apk from android/ (see its Cargo.toml). A pull request that touches the app or
+# android/ builds it as a workflow artifact. A pushed v* tag also adds it to that tag's draft
+# GitHub Release, which the Packages workflow creates.
+#
+# Signing: with the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets set, the APK is
+# signed with that key, so each release installs over the last. Without them it is signed with a
+# throwaway key made for this run, and people must uninstall the old version before installing a
+# new one. Not distributed through Google Play, so no Google account is involved.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/android.yml"
+      - "android/**"
+      - "packaging/android-icons.sh"
+      - "assets/app-icon/**"
+      - "src/**"
+      - "build.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_APK_VERSION: 0.11.0
+  RESVG_VERSION: 0.51.0
+  # The craft-fonts commit ci.yml builds with; release builds embed its Inter.
+  CRAFT_FONTS_REF: 37827adc41fd165f9a9234ac40f94dbad353aa69
+  # The Android API level android/Cargo.toml targets.
+  ANDROID_PLATFORM: "35"
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+      CRAFT_FONTS_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Versions match
+        run: |
+          app="$(awk -F'"' '/^version *=/ { print $2; exit }' Cargo.toml)"
+          android="$(awk -F'"' '/^version *=/ { print $2; exit }' android/Cargo.toml)"
+          if [ "$app" != "$android" ]; then
+            echo "::error::android/Cargo.toml has version $android; Cargo.toml has $app"
+            exit 1
+          fi
+          echo "VERSION=$app" >> "$GITHUB_ENV"
+      - name: Android SDK and NDK
+        run: |
+          # The runner image ships the SDK and several NDKs; make sure the platform is there.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-$ANDROID_PLATFORM" > /dev/null
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "NDK: $ANDROID_NDK_LATEST_HOME"
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Packaging tools
+        run: cargo install --locked "cargo-apk@$CARGO_APK_VERSION" "resvg@$RESVG_VERSION"
+      - name: Launcher icons
+        run: bash packaging/android-icons.sh
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/labcanvas.keystore"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            password="$KEYSTORE_PASSWORD"
+            echo "Signing with the ANDROID_KEYSTORE_BASE64 key."
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD aren't set, so this APK is signed with a throwaway key: it won't install over an earlier version."
+            password="$(openssl rand -hex 24)"
+            keytool -genkeypair -keystore "$keystore" -storepass "$password" -keypass "$password" \
+              -alias labcanvas -keyalg RSA -keysize 3072 -validity 10000 \
+              -dname "CN=LabCanvas (unverified build)" > /dev/null
+          fi
+          echo "::add-mask::$password"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Build the APK
+        working-directory: android
+        run: cargo apk build --release
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp android/target/release/apk/LabCanvas.apk "dist/LabCanvas_${VERSION}_android.apk"
+          cd dist
+          sha256sum -- *.apk > "LabCanvas_${VERSION}_android.apk.sha256"
+          ls -la
+          cat ./*.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: labcanvas-android
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Add to the draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: labcanvas-android
+          path: dist
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The Packages workflow creates the draft release once the desktop builds finish;
+          # wait for it rather than racing it.
+          for attempt in $(seq 1 80); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            echo "waiting for the $TAG release ($attempt)"
+            sleep 60
+          done
+          echo "::error::no $TAG release appeared; add the APK from this run's artifact by hand"
+          exit 1
