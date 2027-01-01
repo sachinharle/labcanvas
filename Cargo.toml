@@ -5,7 +5,8 @@ edition = "2021"
 default-run = "labcanvas"
 
 # cargo-packager settings for the unsigned desktop packages (.github/workflows/packages.yml).
-# Run `bash packaging/prepare.sh`, then `cargo packager --release` from the repository root.
+# From the repository root: `cargo build --release --bins`, `bash packaging/prepare.sh`, then
+# `cargo packager --release` (it packages the binaries already built; it doesn't build them).
 [package.metadata.packager]
 name = "labcanvas"
 product-name = "LabCanvas"
