@@ -1,0 +1,60 @@
+[package]
+name = "labcanvas-android"
+# Keep in step with the desktop app's version in ../Cargo.toml; the APK's versionName and
+# versionCode come from it, and .github/workflows/android.yml checks that the two match.
+version = "0.1.2"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "LabCanvas for Android: the desktop app's own code in a NativeActivity."
+
+# Built on its own, not as part of the desktop workspace: it needs an Android target and NDK.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+labcanvas = { path = ".." }
+# As in ../Cargo.toml: egui's NativeActivity glue can't run AccessKit, so leave it out.
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu", "android-native-activity"] }
+egui = "0.38"
+winit = "0.30"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+resvg = "0.51"
+tiny-skia = "0.12"
+log = "0.4"
+android_logger = "0.15"
+# storytold/craft-libs, at the desktop app's rev (house rule 10).
+craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+craft-quit = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "1b5ab4f2a59fd82c2cd5a72c26d095bedb0ecddd" }
+
+[profile.release]
+opt-level = 2
+strip = true
+
+# cargo-apk settings. Build with `cargo apk build --release` from this folder after
+# `bash ../packaging/android-icons.sh`; see ../README.md.
+[package.metadata.android]
+package = "io.github.sachinharle.labcanvas"
+apk_name = "LabCanvas"
+build_targets = ["aarch64-linux-android", "x86_64-linux-android"]
+# Launcher icons rendered from ../assets/app-icon/labcanvas.svg by packaging/android-icons.sh.
+resources = "target/android-res"
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 35
+
+[package.metadata.android.application]
+label = "LabCanvas"
+icon = "@mipmap/ic_launcher"
+
+[package.metadata.android.application.activity]
+# Handle rotation, resizing and keyboards in the app instead of restarting the activity.
+config_changes = "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|density|uiMode"
+orientation = "unspecified"
+resizeable_activity = true

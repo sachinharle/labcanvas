@@ -3,8 +3,8 @@
 //! no choice (house rule 21).
 //!
 //! Only Linux and the BSDs report contrast and text size today, through `craft-platform`'s
-//! XDG Settings portal watcher; on Windows and macOS [`System`] knows nothing and the app starts
-//! with standard contrast and 100% text until the person changes them.
+//! XDG Settings portal watcher; on Windows, macOS and Android [`System`] knows nothing and the
+//! app starts with standard contrast and 100% text until the person changes them.
 
 use craft_settings::{Location, Settings, SettingsStore};
 use serde::{Deserialize, Serialize};
@@ -77,7 +77,7 @@ pub fn open(location: Location) -> SettingsStore<Prefs> {
 
 /// The desktop's contrast and text-size preferences, as far as the platform reports them.
 pub struct System {
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     watcher: Option<craft_platform::appearance::Watcher>,
     /// Set by tests in place of a desktop.
     fixed: Option<(Option<bool>, Option<f32>)>,
@@ -87,7 +87,7 @@ impl System {
     /// Start watching the desktop. `wake` asks for a frame when a preference changes. Waits at
     /// most 250 ms for the first answer, so a high-contrast desktop does not flash standard.
     pub fn watch(wake: impl Fn() + Send + Sync + 'static) -> Self {
-        #[cfg(all(unix, not(target_os = "macos")))]
+        #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
         {
             let watcher = craft_platform::appearance::Watcher::start(wake);
             if let Some(w) = &watcher {
@@ -98,7 +98,7 @@ impl System {
                 fixed: None,
             }
         }
-        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "android")))))]
         {
             let _ = wake;
             Self::none()
@@ -113,7 +113,7 @@ impl System {
     /// Fixed preferences, for tests.
     pub fn fixed(contrast: Option<bool>, text_size: Option<f32>) -> Self {
         Self {
-            #[cfg(all(unix, not(target_os = "macos")))]
+            #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
             watcher: None,
             fixed: Some((contrast, text_size)),
         }
@@ -124,7 +124,7 @@ impl System {
         if let Some((c, _)) = self.fixed {
             return c;
         }
-        #[cfg(all(unix, not(target_os = "macos")))]
+        #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
         {
             use craft_platform::appearance::Contrast;
             self.watcher
@@ -132,7 +132,7 @@ impl System {
                 .and_then(|w| w.contrast())
                 .map(|c| c == Contrast::High)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "android")))))]
         None
     }
 
@@ -141,17 +141,17 @@ impl System {
         if let Some((_, t)) = self.fixed {
             return t;
         }
-        #[cfg(all(unix, not(target_os = "macos")))]
+        #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
         {
             self.watcher.as_ref().and_then(|w| w.text_scale())
         }
-        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "android")))))]
         None
     }
 
     /// Rises each time the desktop's preferences change.
     pub fn generation(&self) -> u64 {
-        #[cfg(all(unix, not(target_os = "macos")))]
+        #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
         if let Some(w) = &self.watcher {
             return w.generation();
         }

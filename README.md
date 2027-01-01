@@ -77,6 +77,24 @@ cargo test
 - A desktop that can open a window; the app is drawn with `eframe`.
 - Tested on macOS only so far. Windows and Linux have not been checked.
 
+## Android (preview)
+
+An APK for 64-bit Android 8.0 and later (phones, tablets and x86_64 emulators) is built from
+`android/`, which runs the same app code. Install it by opening the `.apk` on the device and
+allowing installs from that source when Android asks. It isn't on Google Play.
+
+- The screen is laid out for a desktop: tablets and landscape work best; phones are cramped.
+- Saved figures and exports go to the app's folder,
+  `Android/data/io.github.sachinharle.labcanvas/files` (`projects/` and `exports/`), which a
+  computer sees over USB. There is no Share button yet.
+- Builds without the project's own signing key won't install over an earlier version: uninstall
+  first (this deletes saved figures, so copy them off the device).
+
+To build it yourself you need the Android SDK and NDK (`ANDROID_HOME`, `ANDROID_NDK_ROOT`), the
+`aarch64-linux-android` Rust target, `cargo install cargo-apk resvg --locked`, and a keystore in
+`CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`; then
+`bash packaging/android-icons.sh` and, in `android/`, `cargo apk build --release`.
+
 ## Usage
 
 1. **Start a figure.** Click **+ New canvas** (or press ⌘N) and choose a page
